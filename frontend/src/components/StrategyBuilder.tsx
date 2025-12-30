@@ -112,37 +112,46 @@ export default function StrategyBuilder() {
                   <p className="text-slate-500 text-sm">No trades executed.</p>
                 ) : (
                   <div className="space-y-2 max-h-[600px] overflow-y-auto">
-                    {Object.entries(result.trades).map(([id, trade]) => (
-                      <div
-                        key={id}
-                        className="p-4 bg-slate-50 rounded-lg border border-slate-200 hover:border-slate-300 transition-colors"
-                      >
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="font-mono text-sm font-semibold text-slate-700">
-                            {id}
-                          </span>
-                          <span className={`font-semibold ${
-                            trade.pl >= 0 ? 'text-green-600' : 'text-red-600'
-                          }`}>
-                            {trade.pl >= 0 ? '+' : ''}{trade.pl.toFixed(2)}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4 text-sm">
-                          <div>
-                            <div className="text-slate-500 text-xs">Entry</div>
-                            <div className="font-mono text-slate-900">
-                              {trade.entry.toFixed(2)}
+                    {Object.entries(result.trades)
+                      .sort(([idA], [idB]) => {
+                        const numA = parseInt(idA.replace('TRADE', ''));
+                        const numB = parseInt(idB.replace('TRADE', ''));
+                        return numA - numB;
+                      })
+                      .map(([id, trade]) => {
+                        const tradeNumber = parseInt(id.replace('TRADE', '')) + 1;
+                        return (
+                          <div
+                            key={id}
+                            className="p-4 bg-slate-50 rounded-lg border border-slate-200 hover:border-slate-300 transition-colors"
+                          >
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-sm font-semibold text-slate-700">
+                                {tradeNumber}. Trade
+                              </span>
+                              <span className={`font-semibold ${
+                                trade.pl >= 0 ? 'text-green-600' : 'text-red-600'
+                              }`}>
+                                {trade.pl >= 0 ? '+' : ''}{trade.pl.toFixed(2)}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                              <div>
+                                <div className="text-slate-500 text-xs">Entry</div>
+                                <div className="font-mono text-slate-900">
+                                  {trade.entry.toFixed(2)}
+                                </div>
+                              </div>
+                              <div>
+                                <div className="text-slate-500 text-xs">Exit</div>
+                                <div className="font-mono text-slate-900">
+                                  {trade.exit.toFixed(2)}
+                                </div>
+                              </div>
                             </div>
                           </div>
-                          <div>
-                            <div className="text-slate-500 text-xs">Exit</div>
-                            <div className="font-mono text-slate-900">
-                              {trade.exit.toFixed(2)}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                        );
+                      })}
                   </div>
                 )}
               </div>
