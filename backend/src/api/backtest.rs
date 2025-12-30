@@ -60,28 +60,6 @@ impl Strategy {
     }
 }
 
-fn build_strategy() -> Strategy {
-    let mut pool = ExprPool::new();
-
-    let ema20 = pool.push(Expr::Value(Value::Indicator(IndicatorId::EMA {
-        window: 20,
-    })));
-
-    let sma50 = pool.push(Expr::Value(Value::Indicator(IndicatorId::SMA {
-        window: 50,
-    })));
-
-    let entry = pool.push(Expr::CrossAbove(ema20, sma50));
-
-    let exit = pool.push(Expr::CrossBelow(ema20, sma50));
-
-    Strategy {
-        expression_pool: pool,
-        entry_conditions: entry,
-        exit_conditions: exit,
-    }
-}
-
 pub fn backtest_router() -> Router {
     Router::new().route("/backtest", post(backtest))
 }
