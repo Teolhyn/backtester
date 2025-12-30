@@ -1,0 +1,176 @@
+import { useState } from "react";
+import type { BacktestResult } from "../types/strategy";
+import type { Condition } from "./ConditionBuilder";
+import ConditionBuilder from "./ConditionBuilder";
+import { convertToStrategySpec } from "../utils/strategyConverter";
+
+export default function StrategyBuilder() {
+  const [entryCondition, setEntryCondition] = useState<Condition | null>(null);
+  const [exitCondition, setExitCondition] = useState<Condition | null>(null);
+  const [result, setResult] = useState<BacktestResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleBacktest = async () => {
+    const strategy = convertToStrategySpec(entryCondition, exitCondition);
+
+    if (!strategy) {
+      setError("Please set both entry and exit conditions");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    setResult(null);
+
+    try {
+      const response = await fetch("http://localhost:3000/backtest", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(strategy),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Backtest failed: ${response.statusText}`);
+      }
+
+      const backtestResult = await response.json();
+      setResult(backtestResult);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An error occurred");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const canRunBacktest = entryCondition && exitCondition;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold text-slate-900 mb-2">Strategy Builder</h1>
+          <p className="text-slate-600">Build and backtest your trading strategies visually</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Left Column: Conditions */}
+          <div className="space-y-6">
+            <ConditionBuilder
+              condition={entryCondition}
+              onChange={setEntryCondition}
+              label="Entry Condition"
+            />
+
+            <ConditionBuilder
+              condition={exitCondition}
+              onChange={setExitCondition}
+              label="Exit Condition"
+            />
+
+            <button
+              onClick={handleBacktest}
+              disabled={loading || !canRunBacktest}
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold py-3 px-6 rounded-lg transition-colors shadow-sm"
+            >
+              {loading ? "Running Backtest..." : "Run Backtest"}
+            </button>
+
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                <p className="font-medium">Error</p>
+                <p className="text-sm">{error}</p>
+              </div>
+            )}
+          </div>
+
+          {/* Right Column: Results */}
+          <div>
+            {result ? (
+              <div className="bg-white rounded-xl shadow-sm p-6 border border-slate-200">
+                <h2 className="text-xl font-semibold text-slate-900 mb-4">
+                  Backtest Results
+                </h2>
+
+                <div className="mb-6 p-4 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+                  <div className="text-sm text-slate-600 mb-1">Total P/L</div>
+                  <div className={`text-3xl font-bold ${
+                    result.total_profit_or_loss >= 0 ? 'text-green-600' : 'text-red-600'
+                  }`}>
+                    {result.total_profit_or_loss >= 0 ? '+' : ''}
+                    {result.total_profit_or_loss.toFixed(2)}
+                  </div>
+                </div>
+
+                <h3 className="text-lg font-semibold text-slate-900 mb-3">
+                  Trades ({Object.keys(result.trades).length})
+                </h3>
+
+                {Object.keys(result.trades).length === 0 ? (
+                  <p className="text-slate-500 text-sm">No trades executed.</p>
+                ) : (
+                  <div className="space-y-2 max-h-[600px] overflow-y-auto">
+                    {Object.entries(result.trades).map(([id, trade]) => (
+                      <div
+                        key={id}
+                        className="p-4 bg-slate-50 rounded-lg border border-slate-200 hover:border-slate-300 transition-colors"
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-mono text-sm font-semibold text-slate-700">
+                            {id}
+                          </span>
+                          <span className={`font-semibold ${
+                            trade.pl >= 0 ? 'text-green-600' : 'text-red-600'
+                          }`}>
+                            {trade.pl >= 0 ? '+' : ''}{trade.pl.toFixed(2)}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <div className="text-slate-500 text-xs">Entry</div>
+                            <div className="font-mono text-slate-900">
+                              {trade.entry.toFixed(2)}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-slate-500 text-xs">Exit</div>
+                            <div className="font-mono text-slate-900">
+                              {trade.exit.toFixed(2)}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="bg-white rounded-xl shadow-sm p-6 border border-slate-200 h-full flex items-center justify-center">
+                <div className="text-center text-slate-500">
+                  <svg
+                    className="mx-auto h-12 w-12 text-slate-400 mb-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                    />
+                  </svg>
+                  <p className="text-sm">
+                    Set your entry and exit conditions, then run a backtest to see results
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
