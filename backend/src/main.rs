@@ -1,8 +1,16 @@
 use atlas::api::backtest::backtest_router;
 use axum::Router;
+use tower_http::cors::{CorsLayer, Any};
 
 fn init_router() -> Router {
-    Router::new().merge(backtest_router())
+    let cors = CorsLayer::new()
+        .allow_origin(Any)
+        .allow_methods(Any)
+        .allow_headers(Any);
+
+    Router::new()
+        .merge(backtest_router())
+        .layer(cors)
 }
 
 #[tokio::main]
