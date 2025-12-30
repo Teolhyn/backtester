@@ -4,7 +4,7 @@ use crate::indicators::{IndicatorId, IndicatorStore};
 pub struct ExprPool(pub Vec<Expr>);
 
 #[derive(Debug, Clone, Copy)]
-pub struct ExprRef(u32);
+pub struct ExprRef(pub u32);
 
 #[derive(Debug)]
 pub struct EvalCtx<'a> {

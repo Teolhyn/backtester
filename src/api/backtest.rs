@@ -1,62 +1,63 @@
 use std::collections::HashMap;
 
+use crate::api::types::{ApiError, ApiResponse};
 use crate::expr::{EvalCtx, Expr, ExprPool, ExprRef, Value};
 use crate::indicators::{IndicatorId, IndicatorStore};
 use crate::price;
 
-use axum::{
-    Json, Router,
-    http::StatusCode,
-    response::{IntoResponse, Response},
-    routing::get,
-};
-use serde::Serialize;
-
-enum ApiResponse<T>
-where
-    T: Serialize,
-{
-    OK,
-    Created,
-    JsonData(T),
-}
-
-enum ApiError {
-    BadRequest,
-    Forbidden,
-    Unauthorized,
-    InternalServerError,
-}
-
-impl<T> IntoResponse for ApiResponse<T>
-where
-    T: Serialize,
-{
-    fn into_response(self) -> Response {
-        match self {
-            Self::OK => (StatusCode::OK).into_response(),
-            Self::Created => (StatusCode::CREATED).into_response(),
-            Self::JsonData(data) => (StatusCode::OK, Json(data)).into_response(),
-        }
-    }
-}
-
-impl IntoResponse for ApiError {
-    fn into_response(self) -> Response {
-        match self {
-            ApiError::BadRequest => StatusCode::BAD_REQUEST.into_response(),
-            ApiError::Unauthorized => StatusCode::UNAUTHORIZED.into_response(),
-            ApiError::Forbidden => StatusCode::FORBIDDEN.into_response(),
-            ApiError::InternalServerError => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-        }
-    }
-}
+use axum::{Json, Router, routing::post};
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug)]
 pub struct Strategy {
     expression_pool: ExprPool,
     entry_conditions: ExprRef,
     exit_conditions: ExprRef,
+}
+
+impl Strategy {
+    pub fn from_spec(spec: StrategySpec) -> Self {
+        let mut pool = ExprPool::new();
+        let mut expr_refs = Vec::with_capacity(spec.expressions.len());
+
+        // Step 1: push all expressions in order
+        for expr_spec in &spec.expressions {
+            let expr = match expr_spec {
+                ExprSpec::Value(val_spec) => Expr::Value(match val_spec {
+                    ValueSpec::Price => Value::Price,
+                    ValueSpec::Const { value } => Value::Const(*value),
+                    ValueSpec::SMA { window } => {
+                        Value::Indicator(IndicatorId::SMA { window: *window })
+                    }
+                    ValueSpec::EMA { window } => {
+                        Value::Indicator(IndicatorId::EMA { window: *window })
+                    }
+                }),
+                ExprSpec::Greater { a, b } => Expr::Greater(ExprRef(*a as u32), ExprRef(*b as u32)),
+                ExprSpec::Less { a, b } => Expr::Less(ExprRef(*a as u32), ExprRef(*b as u32)),
+                ExprSpec::Equals { a, b } => Expr::Equals(ExprRef(*a as u32), ExprRef(*b as u32)),
+                ExprSpec::And { a, b } => Expr::And(ExprRef(*a as u32), ExprRef(*b as u32)),
+                ExprSpec::Or { a, b } => Expr::Or(ExprRef(*a as u32), ExprRef(*b as u32)),
+                ExprSpec::CrossAbove { a, b } => {
+                    Expr::CrossAbove(ExprRef(*a as u32), ExprRef(*b as u32))
+                }
+                ExprSpec::CrossBelow { a, b } => {
+                    Expr::CrossBelow(ExprRef(*a as u32), ExprRef(*b as u32))
+                }
+            };
+            expr_refs.push(pool.push(expr));
+        }
+
+        // Step 2: map entry and exit indices to ExprRef
+        let entry_conditions = expr_refs[spec.entry];
+        let exit_conditions = expr_refs[spec.exit];
+
+        Strategy {
+            expression_pool: pool,
+            entry_conditions,
+            exit_conditions,
+        }
+    }
 }
 
 fn build_strategy() -> Strategy {
@@ -82,7 +83,7 @@ fn build_strategy() -> Strategy {
 }
 
 pub fn backtest_router() -> Router {
-    Router::new().route("/backtest", get(backtest))
+    Router::new().route("/backtest", post(backtest))
 }
 
 #[derive(Debug, Serialize)]
@@ -98,14 +99,46 @@ pub struct Trade {
     pl: f64,
 }
 
-async fn backtest() -> Result<ApiResponse<BacktestResult>, ApiError> {
+#[derive(Debug, Deserialize)]
+pub struct StrategySpec {
+    pub expressions: Vec<ExprSpec>,
+    pub entry: usize,
+    pub exit: usize,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type")]
+pub enum ExprSpec {
+    Value(ValueSpec),
+
+    Greater { a: usize, b: usize },
+    Less { a: usize, b: usize },
+    Equals { a: usize, b: usize },
+
+    And { a: usize, b: usize },
+    Or { a: usize, b: usize },
+
+    CrossAbove { a: usize, b: usize },
+    CrossBelow { a: usize, b: usize },
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "kind")]
+pub enum ValueSpec {
+    Price,
+    Const { value: f64 },
+    SMA { window: usize },
+    EMA { window: usize },
+}
+
+async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<BacktestResult>, ApiError> {
     let prices = price::get_prices();
 
     let Strategy {
         expression_pool: pool,
         entry_conditions: entry_expr,
         exit_conditions: exit_expr,
-    } = build_strategy();
+    } = Strategy::from_spec(spec);
 
     let mut prev_price = prices[0];
     let mut position_open = false;
