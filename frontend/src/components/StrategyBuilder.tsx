@@ -1,18 +1,18 @@
 import { useState } from "react";
 import type { BacktestResult } from "../types/strategy";
-import type { Condition } from "./ConditionBuilder";
+import type { ConditionChain } from "./ConditionBuilder";
 import ConditionBuilder from "./ConditionBuilder";
 import { convertToStrategySpec } from "../utils/strategyConverter";
 
 export default function StrategyBuilder() {
-  const [entryCondition, setEntryCondition] = useState<Condition | null>(null);
-  const [exitCondition, setExitCondition] = useState<Condition | null>(null);
+  const [entryChain, setEntryChain] = useState<ConditionChain | null>(null);
+  const [exitChain, setExitChain] = useState<ConditionChain | null>(null);
   const [result, setResult] = useState<BacktestResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleBacktest = async () => {
-    const strategy = convertToStrategySpec(entryCondition, exitCondition);
+    const strategy = convertToStrategySpec(entryChain, exitChain);
 
     if (!strategy) {
       setError("Please set both entry and exit conditions");
@@ -45,7 +45,7 @@ export default function StrategyBuilder() {
     }
   };
 
-  const canRunBacktest = entryCondition && exitCondition;
+  const canRunBacktest = entryChain && exitChain;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-8">
@@ -59,14 +59,14 @@ export default function StrategyBuilder() {
           {/* Left Column: Conditions */}
           <div className="space-y-6">
             <ConditionBuilder
-              condition={entryCondition}
-              onChange={setEntryCondition}
+              chain={entryChain}
+              onChange={setEntryChain}
               label="Entry Condition"
             />
 
             <ConditionBuilder
-              condition={exitCondition}
-              onChange={setExitCondition}
+              chain={exitChain}
+              onChange={setExitChain}
               label="Exit Condition"
             />
 

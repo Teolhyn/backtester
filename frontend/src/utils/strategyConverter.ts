@@ -1,11 +1,11 @@
-import type { Condition, Value } from "../components/ConditionBuilder";
+import type { ConditionChain, SimpleCondition, Value } from "../components/ConditionBuilder";
 import type { ExprSpec, StrategySpec } from "../types/strategy";
 
 export function convertToStrategySpec(
-  entryCondition: Condition | null,
-  exitCondition: Condition | null
+  entryChain: ConditionChain | null,
+  exitChain: ConditionChain | null
 ): StrategySpec | null {
-  if (!entryCondition || !exitCondition) {
+  if (!entryChain || !exitChain) {
     return null;
   }
 
@@ -34,17 +34,14 @@ export function convertToStrategySpec(
     return index;
   };
 
-  const addCondition = (condition: Condition): number => {
+  const addSimpleCondition = (condition: SimpleCondition): number => {
     const key = JSON.stringify(condition);
     if (indexMap.has(key)) {
       return indexMap.get(key)!;
     }
 
-    const left = condition.left as Value;
-    const right = condition.right as Value;
-
-    const leftIndex = addValue(left);
-    const rightIndex = addValue(right);
+    const leftIndex = addValue(condition.left);
+    const rightIndex = addValue(condition.right);
 
     const index = expressions.length;
 
@@ -68,8 +65,33 @@ export function convertToStrategySpec(
     return index;
   };
 
-  const entryIndex = addCondition(entryCondition);
-  const exitIndex = addCondition(exitCondition);
+  const addChain = (chain: ConditionChain): number => {
+    if (chain.conditions.length === 1) {
+      return addSimpleCondition(chain.conditions[0]);
+    }
+
+    // Build from left to right: ((A op B) op C) op D...
+    let currentIndex = addSimpleCondition(chain.conditions[0]);
+
+    for (let i = 1; i < chain.conditions.length; i++) {
+      const nextConditionIndex = addSimpleCondition(chain.conditions[i]);
+      const operator = chain.operators[i - 1];
+
+      const newIndex = expressions.length;
+      if (operator === "and") {
+        expressions.push({ type: "And", a: currentIndex, b: nextConditionIndex });
+      } else {
+        expressions.push({ type: "Or", a: currentIndex, b: nextConditionIndex });
+      }
+
+      currentIndex = newIndex;
+    }
+
+    return currentIndex;
+  };
+
+  const entryIndex = addChain(entryChain);
+  const exitIndex = addChain(exitChain);
 
   return {
     expressions,
