@@ -1,0 +1,4 @@
+CREATE TABLE prices (
+  id SERIAL PRIMARY KEY,
+  price FLOAT NOT NULL 
+)

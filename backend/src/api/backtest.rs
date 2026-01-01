@@ -1,9 +1,11 @@
+use log::{info, warn};
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 use crate::api::types::{ApiError, ApiResponse};
+use crate::api::util::get_prices;
 use crate::expr::{EvalCtx, Expr, ExprPool, ExprRef, Value};
 use crate::indicators::{IndicatorId, IndicatorStore};
-use crate::price;
 
 use axum::{Json, Router, routing::post};
 use serde::{Deserialize, Serialize};
@@ -110,7 +112,9 @@ pub enum ValueSpec {
 }
 
 async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<BacktestResult>, ApiError> {
-    let prices = price::get_prices();
+    let prices = get_prices();
+
+    let start = Instant::now();
 
     let Strategy {
         expression_pool: pool,
@@ -118,7 +122,7 @@ async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<Backtest
         exit_conditions: exit_expr,
     } = Strategy::from_spec(spec);
 
-    let mut prev_price = prices[0];
+    let mut prev_price = prices[0].close.unwrap();
     let mut position_open = false;
     let mut prev_indicators = IndicatorStore::from_pool(&pool);
     let mut curr_indicators = IndicatorStore::from_pool(&pool);
@@ -131,7 +135,8 @@ async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<Backtest
     let mut trades = HashMap::new();
     let mut trade_i = 0;
 
-    for &price in prices.iter().skip(1) {
+    for p in prices.iter().skip(1) {
+        let price = p.close.unwrap();
         std::mem::swap(&mut prev_indicators, &mut curr_indicators);
 
         curr_indicators.update(price);
@@ -182,5 +187,11 @@ async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<Backtest
         trades,
         total_profit_or_loss: pls.iter().sum(),
     };
+    let elapsed = start.elapsed();
+    if elapsed > Duration::from_millis(20) {
+        warn!("Backtest simulation took longer than usual {:?}", elapsed);
+    } else {
+        info!("Backtest simulation took {:?}", elapsed);
+    }
     Ok(ApiResponse::JsonData(result))
 }

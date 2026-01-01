@@ -4,7 +4,13 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+log = "0.4.29"
 axum = "0.8.8"
 serde = { version = "1.0.228", features = ["derive"] }
 tokio = { version = "1.48.0", features = ["full"] }
-tower-http = { version = "0.6", features = ["cors"] }
+tower-http = { version = "0.6.8", features = ["cors"] }
+env_logger = "0.11.8"
+diesel = { version = "2.3.5", features = ["postgres", "chrono", "numeric"] }
+dotenvy = "0.15.7"
+chrono = "0.4.42"
+bigdecimal = { version = "0.4.10", features = ["serde"] }
