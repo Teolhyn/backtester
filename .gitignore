@@ -12,6 +12,9 @@ frontend/.astro/
 # environment variables
 */.env
 */.env.production
+.env
+*/.venv/
+
 
 # macOS-specific files
 */.DS_Store
