@@ -3,11 +3,12 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use crate::api::types::{ApiError, ApiResponse};
-use crate::api::util::get_prices;
+use crate::api::util::{get_prices_for_symbol, get_available_symbols, get_available_resolutions, get_date_range};
 use crate::expr::{EvalCtx, Expr, ExprPool, ExprRef, Value};
 use crate::indicators::{IndicatorId, IndicatorStore};
 
-use axum::{Json, Router, routing::post};
+use axum::{extract::Query, Json, Router, routing::{get, post}};
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug)]
@@ -63,7 +64,39 @@ impl Strategy {
 }
 
 pub fn backtest_router() -> Router {
-    Router::new().route("/backtest", post(backtest))
+    Router::new()
+        .route("/backtest", post(backtest))
+        .route("/symbols", get(get_symbols))
+        .route("/resolutions", get(get_resolutions))
+        .route("/date-range", get(get_date_range_endpoint))
+}
+
+async fn get_symbols() -> Result<ApiResponse<Vec<String>>, ApiError> {
+    let symbols = get_available_symbols();
+    Ok(ApiResponse::JsonData(symbols))
+}
+
+#[derive(Debug, Deserialize)]
+struct ResolutionsQuery {
+    symbol: String,
+}
+
+async fn get_resolutions(Query(params): Query<ResolutionsQuery>) -> Result<ApiResponse<Vec<String>>, ApiError> {
+    let resolutions = get_available_resolutions(&params.symbol);
+    Ok(ApiResponse::JsonData(resolutions))
+}
+
+#[derive(Debug, Deserialize)]
+struct DateRangeQuery {
+    symbol: String,
+    resolution: String,
+}
+
+async fn get_date_range_endpoint(Query(params): Query<DateRangeQuery>) -> Result<ApiResponse<crate::api::util::DateRange>, ApiError> {
+    match get_date_range(&params.symbol, &params.resolution) {
+        Some(range) => Ok(ApiResponse::JsonData(range)),
+        None => Err(ApiError::BadRequest),
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -77,10 +110,16 @@ pub struct Trade {
     entry: f64,
     exit: f64,
     pl: f64,
+    entry_time: String,
+    exit_time: String,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct StrategySpec {
+    pub symbol: String,
+    pub resolution: String,
+    pub start_date: Option<String>,
+    pub end_date: Option<String>,
     pub expressions: Vec<ExprSpec>,
     pub entry: usize,
     pub exit: usize,
@@ -112,7 +151,23 @@ pub enum ValueSpec {
 }
 
 async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<BacktestResult>, ApiError> {
-    let prices = get_prices();
+    let start_date = spec.start_date.as_ref().and_then(|s| {
+        NaiveDate::parse_from_str(s, "%Y-%m-%d")
+            .ok()
+            .map(|d| d.and_hms_opt(0, 0, 0).unwrap())
+    });
+
+    let end_date = spec.end_date.as_ref().and_then(|s| {
+        NaiveDate::parse_from_str(s, "%Y-%m-%d")
+            .ok()
+            .map(|d| d.and_hms_opt(23, 59, 59).unwrap())
+    });
+
+    let prices = get_prices_for_symbol(&spec.symbol, &spec.resolution, start_date, end_date);
+
+    if prices.is_empty() {
+        return Err(ApiError::BadRequest);
+    }
 
     let start = Instant::now();
 
@@ -131,6 +186,7 @@ async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<Backtest
 
     let mut pls = vec![];
     let mut buy_in = 0.0;
+    let mut buy_in_time = String::new();
     let mut sell_out;
     let mut trades = HashMap::new();
     let mut trade_i = 0;
@@ -163,11 +219,13 @@ async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<Backtest
         if !position_open && pool.eval_bool(entry_expr, &ctx) {
             position_open = true;
             buy_in = price;
+            buy_in_time = p.datetime.format("%Y-%m-%d %H:%M:%S").to_string();
         }
 
         if position_open && pool.eval_bool(exit_expr, &ctx) {
             position_open = false;
             sell_out = price;
+            let sell_out_time = p.datetime.format("%Y-%m-%d %H:%M:%S").to_string();
             pls.push(sell_out - buy_in);
             trades.insert(
                 format!("TRADE{}", trade_i),
@@ -175,6 +233,8 @@ async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<Backtest
                     entry: buy_in,
                     exit: sell_out,
                     pl: sell_out - buy_in,
+                    entry_time: buy_in_time.clone(),
+                    exit_time: sell_out_time,
                 },
             );
             trade_i += 1;

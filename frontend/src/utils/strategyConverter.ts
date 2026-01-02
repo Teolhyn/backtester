@@ -2,10 +2,14 @@ import type { ConditionChain, SimpleCondition, Value } from "../components/Condi
 import type { ExprSpec, StrategySpec } from "../types/strategy";
 
 export function convertToStrategySpec(
+  symbol: string,
   entryChain: ConditionChain | null,
-  exitChain: ConditionChain | null
+  exitChain: ConditionChain | null,
+  resolution: string,
+  startDate: string,
+  endDate: string
 ): StrategySpec | null {
-  if (!entryChain || !exitChain) {
+  if (!symbol || !entryChain || !exitChain || !resolution) {
     return null;
   }
 
@@ -94,6 +98,10 @@ export function convertToStrategySpec(
   const exitIndex = addChain(exitChain);
 
   return {
+    symbol,
+    resolution,
+    start_date: startDate,
+    end_date: endDate,
     expressions,
     entry: entryIndex,
     exit: exitIndex,

@@ -1,0 +1,9 @@
+DROP TABLE prices1m;
+DROP TABLE prices2m;
+DROP TABLE prices5m;
+DROP TABLE prices15m;
+DROP TABLE prices30m;
+DROP TABLE prices60m;
+DROP TABLE prices1d;
+DROP TABLE prices1w;
+DROP TABLE prices1m0;

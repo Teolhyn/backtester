@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { BacktestResult } from "../types/strategy";
 import type { ConditionChain } from "./ConditionBuilder";
 import ConditionBuilder from "./ConditionBuilder";
@@ -10,9 +10,85 @@ export default function StrategyBuilder() {
   const [result, setResult] = useState<BacktestResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [symbols, setSymbols] = useState<string[]>([]);
+  const [selectedSymbol, setSelectedSymbol] = useState<string>("");
+  const [resolutions, setResolutions] = useState<string[]>([]);
+  const [selectedResolution, setSelectedResolution] = useState<string>("");
+  const [dateRange, setDateRange] = useState<{ min: string; max: string } | null>(null);
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
+
+  useEffect(() => {
+    fetchSymbols();
+  }, []);
+
+  useEffect(() => {
+    if (selectedSymbol) {
+      fetchResolutions(selectedSymbol);
+    }
+  }, [selectedSymbol]);
+
+  useEffect(() => {
+    if (selectedSymbol && selectedResolution) {
+      fetchDateRange(selectedSymbol, selectedResolution);
+    }
+  }, [selectedSymbol, selectedResolution]);
+
+  const fetchSymbols = async () => {
+    try {
+      const response = await fetch("http://localhost:3000/symbols");
+      if (response.ok) {
+        const data = await response.json();
+        setSymbols(data);
+        if (data.length > 0) {
+          setSelectedSymbol(data[0]);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch symbols:", err);
+    }
+  };
+
+  const fetchResolutions = async (symbol: string) => {
+    try {
+      const response = await fetch(`http://localhost:3000/resolutions?symbol=${symbol}`);
+      if (response.ok) {
+        const data = await response.json();
+        setResolutions(data);
+        if (data.length > 0) {
+          setSelectedResolution(data[0]);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch resolutions:", err);
+    }
+  };
+
+  const fetchDateRange = async (symbol: string, resolution: string) => {
+    try {
+      const response = await fetch(
+        `http://localhost:3000/date-range?symbol=${symbol}&resolution=${resolution}`
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setDateRange(data);
+        setStartDate(data.min);
+        setEndDate(data.max);
+      }
+    } catch (err) {
+      console.error("Failed to fetch date range:", err);
+    }
+  };
 
   const handleBacktest = async () => {
-    const strategy = convertToStrategySpec(entryChain, exitChain);
+    const strategy = convertToStrategySpec(
+      selectedSymbol,
+      entryChain,
+      exitChain,
+      selectedResolution,
+      startDate,
+      endDate
+    );
 
     if (!strategy) {
       setError("Please set both entry and exit conditions");
@@ -45,7 +121,7 @@ export default function StrategyBuilder() {
     }
   };
 
-  const canRunBacktest = entryChain && exitChain;
+  const canRunBacktest = entryChain && exitChain && selectedSymbol && selectedResolution;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-8">
@@ -58,6 +134,88 @@ export default function StrategyBuilder() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Left Column: Conditions */}
           <div className="space-y-6">
+            {/* Symbol, Resolution & Period Selector */}
+            <div className="bg-white rounded-xl shadow-sm p-6 border border-slate-200">
+              <h2 className="text-xl font-semibold text-slate-900 mb-4">Backtest Parameters</h2>
+
+              <div className="space-y-4">
+                {/* Symbol Selector */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                    Symbol
+                  </label>
+                  <select
+                    value={selectedSymbol}
+                    onChange={(e) => setSelectedSymbol(e.target.value)}
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    {symbols.length === 0 && (
+                      <option value="">Loading symbols...</option>
+                    )}
+                    {symbols.map((symbol) => (
+                      <option key={symbol} value={symbol}>
+                        {symbol}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Resolution Selector */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                    Resolution
+                  </label>
+                  <select
+                    value={selectedResolution}
+                    onChange={(e) => setSelectedResolution(e.target.value)}
+                    disabled={resolutions.length === 0}
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
+                  >
+                    {resolutions.length === 0 && (
+                      <option value="">Loading resolutions...</option>
+                    )}
+                    {resolutions.map((resolution) => (
+                      <option key={resolution} value={resolution}>
+                        {resolution}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Period Selector */}
+                {dateRange && (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        Start Date
+                      </label>
+                      <input
+                        type="date"
+                        value={startDate}
+                        onChange={(e) => setStartDate(e.target.value)}
+                        min={dateRange.min}
+                        max={dateRange.max}
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-2">
+                        End Date
+                      </label>
+                      <input
+                        type="date"
+                        value={endDate}
+                        onChange={(e) => setEndDate(e.target.value)}
+                        min={dateRange.min}
+                        max={dateRange.max}
+                        className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
             <ConditionBuilder
               chain={entryChain}
               onChange={setEntryChain}
@@ -135,17 +293,25 @@ export default function StrategyBuilder() {
                                 {trade.pl >= 0 ? '+' : ''}{trade.pl.toFixed(2)}
                               </span>
                             </div>
-                            <div className="grid grid-cols-2 gap-4 text-sm">
-                              <div>
-                                <div className="text-slate-500 text-xs">Entry</div>
-                                <div className="font-mono text-slate-900">
-                                  {trade.entry.toFixed(2)}
+                            <div className="space-y-3">
+                              <div className="grid grid-cols-2 gap-4 text-sm">
+                                <div>
+                                  <div className="text-slate-500 text-xs">Entry Price</div>
+                                  <div className="font-mono text-slate-900 font-semibold">
+                                    ${trade.entry.toFixed(2)}
+                                  </div>
+                                  <div className="text-slate-400 text-xs mt-1">
+                                    {trade.entry_time}
+                                  </div>
                                 </div>
-                              </div>
-                              <div>
-                                <div className="text-slate-500 text-xs">Exit</div>
-                                <div className="font-mono text-slate-900">
-                                  {trade.exit.toFixed(2)}
+                                <div>
+                                  <div className="text-slate-500 text-xs">Exit Price</div>
+                                  <div className="font-mono text-slate-900 font-semibold">
+                                    ${trade.exit.toFixed(2)}
+                                  </div>
+                                  <div className="text-slate-400 text-xs mt-1">
+                                    {trade.exit_time}
+                                  </div>
                                 </div>
                               </div>
                             </div>

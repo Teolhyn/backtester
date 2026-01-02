@@ -15,6 +15,10 @@ export type ExprSpec =
   | { type: "CrossBelow"; a: number; b: number };
 
 export interface StrategySpec {
+  symbol: string;
+  resolution: string;
+  start_date: string;
+  end_date: string;
   expressions: ExprSpec[];
   entry: number;
   exit: number;
@@ -24,6 +28,8 @@ export interface Trade {
   entry: number;
   exit: number;
   pl: number;
+  entry_time: string;
+  exit_time: string;
 }
 
 export interface BacktestResult {
