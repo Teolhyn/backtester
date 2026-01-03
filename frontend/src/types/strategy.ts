@@ -2,7 +2,8 @@ export type ValueSpec =
   | { kind: "Price" }
   | { kind: "Const"; value: number }
   | { kind: "SMA"; window: number }
-  | { kind: "EMA"; window: number };
+  | { kind: "EMA"; window: number }
+  | { kind: "VWMA"; window: number };
 
 export type ExprSpec =
   | { type: "Value"; kind: string; value?: number; window?: number }

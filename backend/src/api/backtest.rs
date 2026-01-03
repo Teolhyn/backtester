@@ -35,6 +35,9 @@ impl Strategy {
                     ValueSpec::EMA { window } => {
                         Value::Indicator(IndicatorId::EMA { window: *window })
                     }
+                    ValueSpec::VWMA { window } => {
+                        Value::Indicator(IndicatorId::VWMA { window: *window })
+                    }
                 }),
                 ExprSpec::Greater { a, b } => Expr::Greater(ExprRef(*a as u32), ExprRef(*b as u32)),
                 ExprSpec::Less { a, b } => Expr::Less(ExprRef(*a as u32), ExprRef(*b as u32)),
@@ -116,6 +119,7 @@ pub enum ValueSpec {
     Const { value: f64 },
     SMA { window: usize },
     EMA { window: usize },
+    VWMA { window: usize },
 }
 
 async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<BacktestResult>, ApiError> {
@@ -150,11 +154,12 @@ async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<Backtest
     } = Strategy::from_spec(spec);
 
     let mut prev_price = prices[0].close.unwrap();
+    let prev_volume = prices[0].volume.unwrap();
     let mut position_open = false;
     let mut prev_indicators = IndicatorStore::from_pool(&pool);
     let mut curr_indicators = IndicatorStore::from_pool(&pool);
 
-    curr_indicators.update(prev_price);
+    curr_indicators.update(prev_price, prev_volume);
 
     let mut pls = vec![];
     let mut buy_in = 0.0;
@@ -169,9 +174,10 @@ async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<Backtest
         }
 
         let price = p.close.unwrap();
+        let volume = p.volume.unwrap();
         std::mem::swap(&mut prev_indicators, &mut curr_indicators);
 
-        curr_indicators.update(price);
+        curr_indicators.update(price, volume);
 
         let ctx = EvalCtx {
             price,

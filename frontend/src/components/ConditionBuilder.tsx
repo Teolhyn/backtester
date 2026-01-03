@@ -10,7 +10,7 @@ export interface SimpleCondition {
 }
 
 export interface Value {
-  type: "price" | "const" | "sma" | "ema";
+  type: "price" | "const" | "sma" | "ema" | "vwma";
   value?: number;
   window?: number;
 }
@@ -86,13 +86,13 @@ export default function ConditionBuilder({ chain, onChange, label }: ConditionBu
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-6 border border-slate-200">
-      <h2 className="text-xl font-semibold text-slate-900 mb-4">{label}</h2>
+    <div className="bg-slate-900/50 rounded-xl p-6 border border-slate-800">
+      <h2 className="text-xl font-medium text-white mb-6">{label}</h2>
 
       {!chain ? (
         <button
           onClick={handleCreateChain}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+          className="w-full bg-slate-800 hover:bg-slate-700 text-white font-medium py-3 px-4 rounded-lg transition-colors border border-slate-700"
         >
           Create Condition
         </button>
@@ -112,7 +112,7 @@ export default function ConditionBuilder({ chain, onChange, label }: ConditionBu
                   <select
                     value={chain.operators[index]}
                     onChange={(e) => handleUpdateOperator(index, e.target.value as "and" | "or")}
-                    className="px-4 py-2 border-2 border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-semibold text-blue-700 bg-blue-50"
+                    className="px-4 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-medium text-emerald-400"
                   >
                     <option value="and">AND</option>
                     <option value="or">OR</option>
@@ -125,13 +125,13 @@ export default function ConditionBuilder({ chain, onChange, label }: ConditionBu
           <div className="flex gap-2">
             <button
               onClick={() => handleAddCondition("and")}
-              className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+              className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors border border-slate-700"
             >
               + Add AND
             </button>
             <button
               onClick={() => handleAddCondition("or")}
-              className="flex-1 bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+              className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors border border-slate-700"
             >
               + Add OR
             </button>
@@ -139,15 +139,15 @@ export default function ConditionBuilder({ chain, onChange, label }: ConditionBu
 
           <button
             onClick={() => onChange(null)}
-            className="w-full bg-red-50 hover:bg-red-100 text-red-600 font-semibold py-2 px-4 rounded-lg transition-colors border border-red-200"
+            className="w-full bg-red-900/30 hover:bg-red-900/40 text-red-400 font-medium py-2.5 px-4 rounded-lg transition-colors border border-red-800"
           >
             Clear All
           </button>
 
           {/* Preview */}
-          <div className="mt-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
-            <div className="text-xs font-medium text-slate-600 mb-1">Preview</div>
-            <code className="text-sm text-slate-900 whitespace-pre-wrap break-words">
+          <div className="mt-4 p-3 bg-slate-900 rounded-lg border border-slate-800">
+            <div className="text-xs font-light text-slate-500 mb-1">Preview</div>
+            <code className="text-sm text-slate-300 font-light whitespace-pre-wrap break-words">
               {formatChain(chain)}
             </code>
           </div>
@@ -181,24 +181,25 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
           value={value.type}
           onChange={(e) => updateValue(side, {
             type: e.target.value as Value["type"],
-            window: e.target.value === "sma" || e.target.value === "ema" ? 20 : undefined,
+            window: e.target.value === "sma" || e.target.value === "ema" || e.target.value === "vwma" ? 20 : undefined,
             value: e.target.value === "const" ? 100 : undefined
           })}
-          className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+          className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition-colors"
         >
           <option value="price">Price</option>
           <option value="const">Constant</option>
           <option value="sma">SMA</option>
           <option value="ema">EMA</option>
+          <option value="vwma">VWMA</option>
         </select>
 
-        {(value.type === "sma" || value.type === "ema") && (
+        {(value.type === "sma" || value.type === "ema" || value.type === "vwma") && (
           <input
             type="number"
             placeholder="Window"
             value={value.window || 20}
             onChange={(e) => updateValue(side, { window: parseInt(e.target.value) || 20 })}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+            className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition-colors"
           />
         )}
 
@@ -208,7 +209,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
             placeholder="Value"
             value={value.value || 0}
             onChange={(e) => updateValue(side, { value: parseFloat(e.target.value) || 0 })}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+            className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition-colors"
           />
         )}
       </div>
@@ -216,11 +217,11 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
   };
 
   return (
-    <div className="p-4 rounded-lg border-2 border-slate-200 bg-slate-50 relative">
+    <div className="p-4 rounded-lg border border-slate-800 bg-slate-900 relative">
       {showRemove && (
         <button
           onClick={onRemove}
-          className="absolute top-2 right-2 text-red-500 hover:text-red-700 text-xs font-medium px-2 py-1 rounded bg-white border border-red-200"
+          className="absolute top-2 right-2 text-red-400 hover:text-red-300 text-xs font-medium px-2 py-1 rounded bg-red-900/30 border border-red-800"
         >
           Remove
         </button>
@@ -229,7 +230,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
       <div className="grid grid-cols-3 gap-4 items-center">
         {/* Left side */}
         <div>
-          <label className="block text-xs font-medium text-slate-600 mb-2">
+          <label className="block text-xs font-light text-slate-400 mb-2">
             First Value
           </label>
           {renderValueInput("left")}
@@ -237,7 +238,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
 
         {/* Operator */}
         <div className="text-center">
-          <label className="block text-xs font-medium text-slate-600 mb-2">
+          <label className="block text-xs font-light text-slate-400 mb-2">
             Operator
           </label>
           <select
@@ -251,7 +252,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
                 comparison: newType === "comparison" ? "greater" : undefined
               });
             }}
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm mb-2"
+            className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm mb-2 transition-colors"
           >
             <option value="cross">Cross</option>
             <option value="comparison">Compare</option>
@@ -261,17 +262,17 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
             <select
               value={condition.cross}
               onChange={(e) => onChange({ ...condition, cross: e.target.value as "above" | "below" })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+              className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition-colors"
             >
-              <option value="above">⬆ Above</option>
-              <option value="below">⬇ Below</option>
+              <option value="above">Above</option>
+              <option value="below">Below</option>
             </select>
           )}
           {condition.type === "comparison" && (
             <select
               value={condition.comparison}
               onChange={(e) => onChange({ ...condition, comparison: e.target.value as "greater" | "less" | "equals" })}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+              className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition-colors"
             >
               <option value="greater">&gt;</option>
               <option value="less">&lt;</option>
@@ -282,7 +283,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
 
         {/* Right side */}
         <div>
-          <label className="block text-xs font-medium text-slate-600 mb-2">
+          <label className="block text-xs font-light text-slate-400 mb-2">
             Second Value
           </label>
           {renderValueInput("right")}
@@ -298,6 +299,7 @@ function formatChain(chain: ConditionChain): string {
     if (v.type === "const") return `${v.value}`;
     if (v.type === "sma") return `SMA(${v.window})`;
     if (v.type === "ema") return `EMA(${v.window})`;
+    if (v.type === "vwma") return `VWMA(${v.window})`;
     return "?";
   };
 
