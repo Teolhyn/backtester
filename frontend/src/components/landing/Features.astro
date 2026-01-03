@@ -1,0 +1,33 @@
+---
+const features = [
+  {
+    title: 'Visual Builder',
+    description: 'Drag and drop conditions. No code required.'
+  },
+  {
+    title: 'Lightning Fast',
+    description: 'Backtests run in under 20ms with optimized engine.'
+  },
+  {
+    title: 'Real Data',
+    description: 'Historical market data across 9 timeframes.'
+  }
+];
+---
+
+<section id="features" class="relative py-40 bg-slate-950">
+  <div class="max-w-6xl mx-auto px-8">
+    <div class="grid md:grid-cols-3 gap-16">
+      {features.map((feature) => (
+        <div class="space-y-4">
+          <h3 class="text-2xl font-medium text-white">
+            {feature.title}
+          </h3>
+          <p class="text-slate-400 font-light leading-relaxed">
+            {feature.description}
+          </p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

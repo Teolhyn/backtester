@@ -1,8 +1,31 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import StrategyBuilder from '../components/StrategyBuilder';
+import '../styles/global.css';
+import Nav from '../components/landing/Nav.astro';
+import Hero from '../components/landing/Hero.astro';
+import Features from '../components/landing/Features.astro';
+import Pricing from '../components/landing/Pricing.astro';
+import Footer from '../components/landing/Footer.astro';
 ---
 
-<Layout>
-	<StrategyBuilder client:load />
-</Layout>
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="preconnect" href="https://fonts.googleapis.com">
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+		<meta name="description" content="Professional backtesting platform for modern traders. Build, test, and refine trading strategies with a visual strategy builder. No code required." />
+		<title>Atlas - Backtest Trading Strategies with Precision</title>
+	</head>
+	<body class="bg-slate-950 antialiased">
+		<Nav />
+		<main>
+			<Hero />
+			<Features />
+			<Pricing />
+		</main>
+		<Footer />
+	</body>
+</html>
