@@ -1,4 +1,7 @@
 use atlas::api::backtest::backtest_router;
+use atlas::api::daterange::daterange_router;
+use atlas::api::resolutions::resolutions_router;
+use atlas::api::symbols::symbols_router;
 use axum::Router;
 use log::info;
 use tower_http::cors::{Any, CorsLayer};
@@ -9,7 +12,12 @@ fn init_router() -> Router {
         .allow_methods(Any)
         .allow_headers(Any);
 
-    Router::new().merge(backtest_router()).layer(cors)
+    Router::new()
+        .merge(backtest_router())
+        .merge(symbols_router())
+        .merge(resolutions_router())
+        .merge(daterange_router())
+        .layer(cors)
 }
 
 #[tokio::main]

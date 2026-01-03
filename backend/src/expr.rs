@@ -34,6 +34,15 @@ pub enum Expr {
 
     CrossAbove(ExprRef, ExprRef),
     CrossBelow(ExprRef, ExprRef),
+
+    Increased(ExprRef, ExprRef),
+    Decreased(ExprRef, ExprRef),
+}
+
+impl Default for ExprPool {
+    fn default() -> Self {
+        ExprPool::new()
+    }
 }
 
 impl ExprPool {

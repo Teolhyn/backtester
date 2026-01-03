@@ -3,7 +3,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 pub enum ApiResponse<T>
 where
@@ -43,4 +43,15 @@ impl IntoResponse for ApiError {
             ApiError::InternalServerError => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
         }
     }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ResolutionsQuery {
+    pub symbol: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DateRangeQuery {
+    pub symbol: String,
+    pub resolution: String,
 }

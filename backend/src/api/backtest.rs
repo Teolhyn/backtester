@@ -3,11 +3,11 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use crate::api::types::{ApiError, ApiResponse};
-use crate::api::util::{get_prices_for_symbol, get_available_symbols, get_available_resolutions, get_date_range};
+use crate::api::util::get_prices_for_symbol;
 use crate::expr::{EvalCtx, Expr, ExprPool, ExprRef, Value};
 use crate::indicators::{IndicatorId, IndicatorStore};
 
-use axum::{extract::Query, Json, Router, routing::{get, post}};
+use axum::{Json, Router, routing::post};
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
@@ -63,42 +63,6 @@ impl Strategy {
     }
 }
 
-pub fn backtest_router() -> Router {
-    Router::new()
-        .route("/backtest", post(backtest))
-        .route("/symbols", get(get_symbols))
-        .route("/resolutions", get(get_resolutions))
-        .route("/date-range", get(get_date_range_endpoint))
-}
-
-async fn get_symbols() -> Result<ApiResponse<Vec<String>>, ApiError> {
-    let symbols = get_available_symbols();
-    Ok(ApiResponse::JsonData(symbols))
-}
-
-#[derive(Debug, Deserialize)]
-struct ResolutionsQuery {
-    symbol: String,
-}
-
-async fn get_resolutions(Query(params): Query<ResolutionsQuery>) -> Result<ApiResponse<Vec<String>>, ApiError> {
-    let resolutions = get_available_resolutions(&params.symbol);
-    Ok(ApiResponse::JsonData(resolutions))
-}
-
-#[derive(Debug, Deserialize)]
-struct DateRangeQuery {
-    symbol: String,
-    resolution: String,
-}
-
-async fn get_date_range_endpoint(Query(params): Query<DateRangeQuery>) -> Result<ApiResponse<crate::api::util::DateRange>, ApiError> {
-    match get_date_range(&params.symbol, &params.resolution) {
-        Some(range) => Ok(ApiResponse::JsonData(range)),
-        None => Err(ApiError::BadRequest),
-    }
-}
-
 #[derive(Debug, Serialize)]
 pub struct BacktestResult {
     trades: HashMap<String, Trade>,
@@ -112,6 +76,7 @@ pub struct Trade {
     pl: f64,
     entry_time: String,
     exit_time: String,
+    account_size: f64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -123,6 +88,9 @@ pub struct StrategySpec {
     pub expressions: Vec<ExprSpec>,
     pub entry: usize,
     pub exit: usize,
+    pub account_size: f64,
+    pub entry_size: f64,
+    pub leverage: f64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -169,6 +137,10 @@ async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<Backtest
         return Err(ApiError::BadRequest);
     }
 
+    let mut account_size = spec.account_size;
+    let entry_size = spec.entry_size;
+    let leverage = spec.leverage;
+
     let start = Instant::now();
 
     let Strategy {
@@ -192,6 +164,10 @@ async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<Backtest
     let mut trade_i = 0;
 
     for p in prices.iter().skip(1) {
+        if account_size < entry_size {
+            break;
+        }
+
         let price = p.close.unwrap();
         std::mem::swap(&mut prev_indicators, &mut curr_indicators);
 
@@ -220,21 +196,25 @@ async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<Backtest
             position_open = true;
             buy_in = price;
             buy_in_time = p.datetime.format("%Y-%m-%d %H:%M:%S").to_string();
+            account_size -= entry_size;
         }
 
         if position_open && pool.eval_bool(exit_expr, &ctx) {
             position_open = false;
             sell_out = price;
+            let profit = (((sell_out / buy_in) * entry_size) - entry_size) * leverage;
             let sell_out_time = p.datetime.format("%Y-%m-%d %H:%M:%S").to_string();
-            pls.push(sell_out - buy_in);
+            pls.push(profit);
+            account_size += entry_size + profit;
             trades.insert(
                 format!("TRADE{}", trade_i),
                 Trade {
                     entry: buy_in,
                     exit: sell_out,
-                    pl: sell_out - buy_in,
+                    pl: profit,
                     entry_time: buy_in_time.clone(),
                     exit_time: sell_out_time,
+                    account_size,
                 },
             );
             trade_i += 1;
@@ -254,4 +234,8 @@ async fn backtest(Json(spec): Json<StrategySpec>) -> Result<ApiResponse<Backtest
         info!("Backtest simulation took {:?}", elapsed);
     }
     Ok(ApiResponse::JsonData(result))
+}
+
+pub fn backtest_router() -> Router {
+    Router::new().route("/backtest", post(backtest))
 }

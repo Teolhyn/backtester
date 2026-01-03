@@ -19,6 +19,9 @@ export interface StrategySpec {
   resolution: string;
   start_date: string;
   end_date: string;
+  account_size: number;
+  entry_size: number;
+  leverage: number;
   expressions: ExprSpec[];
   entry: number;
   exit: number;
@@ -30,6 +33,7 @@ export interface Trade {
   pl: number;
   entry_time: string;
   exit_time: string;
+  account_size: number;
 }
 
 export interface BacktestResult {

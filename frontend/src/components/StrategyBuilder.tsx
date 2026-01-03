@@ -17,6 +17,9 @@ export default function StrategyBuilder() {
   const [dateRange, setDateRange] = useState<{ min: string; max: string } | null>(null);
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
+  const [accountSize, setAccountSize] = useState<number>(10000);
+  const [entrySize, setEntrySize] = useState<number>(1000);
+  const [leverage, setLeverage] = useState<number>(1);
 
   useEffect(() => {
     fetchSymbols();
@@ -87,7 +90,10 @@ export default function StrategyBuilder() {
       exitChain,
       selectedResolution,
       startDate,
-      endDate
+      endDate,
+      accountSize,
+      entrySize,
+      leverage
     );
 
     if (!strategy) {
@@ -213,6 +219,52 @@ export default function StrategyBuilder() {
                     </div>
                   </div>
                 )}
+
+                {/* Account & Entry Size */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Account Size ($)
+                    </label>
+                    <input
+                      type="number"
+                      value={accountSize}
+                      onChange={(e) => setAccountSize(Number(e.target.value))}
+                      min="0"
+                      step="100"
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">
+                      Entry Size ($)
+                    </label>
+                    <input
+                      type="number"
+                      value={entrySize}
+                      onChange={(e) => setEntrySize(Number(e.target.value))}
+                      min="0"
+                      step="100"
+                      className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                </div>
+
+                {/* Leverage */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                    Leverage (1x - 100x)
+                  </label>
+                  <input
+                    type="number"
+                    value={leverage}
+                    onChange={(e) => setLeverage(Number(e.target.value))}
+                    min="1"
+                    max="100"
+                    step="1"
+                    className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
               </div>
             </div>
 
@@ -312,6 +364,12 @@ export default function StrategyBuilder() {
                                   <div className="text-slate-400 text-xs mt-1">
                                     {trade.exit_time}
                                   </div>
+                                </div>
+                              </div>
+                              <div className="pt-2 border-t border-slate-200">
+                                <div className="text-slate-500 text-xs">Account Balance After Trade</div>
+                                <div className="font-mono text-slate-700 font-semibold">
+                                  ${trade.account_size.toFixed(2)}
                                 </div>
                               </div>
                             </div>

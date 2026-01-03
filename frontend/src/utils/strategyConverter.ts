@@ -7,7 +7,10 @@ export function convertToStrategySpec(
   exitChain: ConditionChain | null,
   resolution: string,
   startDate: string,
-  endDate: string
+  endDate: string,
+  accountSize: number,
+  entrySize: number,
+  leverage: number
 ): StrategySpec | null {
   if (!symbol || !entryChain || !exitChain || !resolution) {
     return null;
@@ -102,6 +105,9 @@ export function convertToStrategySpec(
     resolution,
     start_date: startDate,
     end_date: endDate,
+    account_size: accountSize,
+    entry_size: entrySize,
+    leverage,
     expressions,
     entry: entryIndex,
     exit: exitIndex,

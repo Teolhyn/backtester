@@ -27,10 +27,10 @@ impl Sma {
         self.values.push_back(price);
         self.sum += price;
 
-        if self.values.len() > self.window {
-            if let Some(v) = self.values.pop_front() {
-                self.sum -= v;
-            }
+        if self.values.len() > self.window
+            && let Some(v) = self.values.pop_front()
+        {
+            self.sum -= v;
         }
     }
 
