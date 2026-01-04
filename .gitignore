@@ -1,7 +1,7 @@
 backend/target
 frontend/.vscode
-frontend/node_modules
-frontend/dist/
+**/node_modules/
+**/dist/
 frontend/.astro/
 
 */npm-debug.log*
@@ -10,7 +10,7 @@ frontend/.astro/
 */pnpm-debug.log*
 
 # environment variables
-*/.env
+**/.env
 */.env.production
 .env
 */.venv/
