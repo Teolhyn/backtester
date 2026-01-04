@@ -1,6 +1,9 @@
+pub mod auth;
+pub mod auth_proxy;
 pub mod backtest;
 pub mod daterange;
 pub mod resolutions;
 pub mod symbols;
+pub mod test_auth;
 pub mod types;
 pub mod util;

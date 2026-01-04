@@ -1,22 +1,31 @@
+use atlas::api::auth_proxy::auth_proxy_router;
 use atlas::api::backtest::backtest_router;
 use atlas::api::daterange::daterange_router;
 use atlas::api::resolutions::resolutions_router;
 use atlas::api::symbols::symbols_router;
-use axum::Router;
+use atlas::api::test_auth::test_auth_router;
+use axum::{http::{header, Method}, Router};
 use log::info;
-use tower_http::cors::{Any, CorsLayer};
+use tower_http::cors::CorsLayer;
 
 fn init_router() -> Router {
     let cors = CorsLayer::new()
-        .allow_origin(Any)
-        .allow_methods(Any)
-        .allow_headers(Any);
+        .allow_origin("http://localhost:4321".parse::<axum::http::HeaderValue>().unwrap())
+        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE, Method::OPTIONS])
+        .allow_headers([
+            header::CONTENT_TYPE,
+            header::COOKIE,
+            header::AUTHORIZATION,
+        ])
+        .allow_credentials(true);
 
     Router::new()
+        .nest("/api/auth", auth_proxy_router())
         .merge(backtest_router())
         .merge(symbols_router())
         .merge(resolutions_router())
         .merge(daterange_router())
+        .merge(test_auth_router())
         .layer(cors)
 }
 
