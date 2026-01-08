@@ -14,6 +14,7 @@ where
     JsonData(T),
 }
 
+#[derive(Debug)]
 pub enum ApiError {
     BadRequest,
     Forbidden,
