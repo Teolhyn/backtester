@@ -44,3 +44,20 @@ export interface BacktestResult {
   trades: Record<string, Trade>;
   total_profit_or_loss: number;
 }
+
+export interface StrategyPerformance {
+  profit_factor: number;
+  sharpe_ratio: number;
+}
+
+export interface StrategyAnalysis {
+  performance: StrategyPerformance;
+  in_sample_mcpt: number;
+  walk_forward_mcpt: number | null;
+  parameter_sensitivity: Record<string, Array<[number, number]>>;
+}
+
+export interface BacktestResponse {
+  result: BacktestResult;
+  analysis: StrategyAnalysis;
+}

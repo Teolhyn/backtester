@@ -77,6 +77,12 @@ pub struct BacktestResult {
 }
 
 #[derive(Debug, Serialize)]
+pub struct BacktestResponse {
+    result: BacktestResult,
+    analysis: StrategyAnalysis,
+}
+
+#[derive(Debug, Serialize)]
 pub struct Trade {
     entry: f64,
     exit: f64,
@@ -135,18 +141,18 @@ pub enum ValueSpec {
 
 /// Core performance metrics - always calculated during backtest
 #[derive(Debug, Serialize)]
-struct StrategyPerformance {
-    profit_factor: f64,
-    sharpe_ratio: f64,
+pub struct StrategyPerformance {
+    pub profit_factor: f64,
+    pub sharpe_ratio: f64,
 }
 
 /// Extended statistical analysis - optional, expensive to compute
 #[derive(Debug, Serialize)]
-struct StrategyAnalysis {
-    performance: StrategyPerformance,
-    in_sample_mcpt: f64,
-    walk_forward_mcpt: Option<f64>,
-    parameter_sensitivity: HashMap<String, Vec<(usize, f64)>>,
+pub struct StrategyAnalysis {
+    pub performance: StrategyPerformance,
+    pub in_sample_mcpt: f64,
+    pub walk_forward_mcpt: Option<f64>,
+    pub parameter_sensitivity: HashMap<String, Vec<(usize, f64)>>,
 }
 
 fn backtest(
@@ -397,7 +403,7 @@ fn parameter_sensitivity_test(
 
 async fn backtest_endpoint(
     Json(spec): Json<StrategySpec>,
-) -> Result<ApiResponse<BacktestResult>, ApiError> {
+) -> Result<ApiResponse<BacktestResponse>, ApiError> {
     let start = Instant::now();
     let start_date = spec.start_date.as_ref().and_then(|s| {
         NaiveDate::parse_from_str(s, "%Y-%m-%d")
@@ -436,7 +442,7 @@ async fn backtest_endpoint(
         analysis.in_sample_mcpt
     );
 
-    Ok(ApiResponse::JsonData(result))
+    Ok(ApiResponse::JsonData(BacktestResponse { result, analysis }))
 }
 
 pub fn backtest_router() -> Router {

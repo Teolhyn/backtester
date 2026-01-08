@@ -1,13 +1,14 @@
 import { useState, useEffect } from "react";
-import type { BacktestResult, Direction } from "../types/strategy";
+import type { BacktestResponse, Direction } from "../types/strategy";
 import type { ConditionChain } from "./ConditionBuilder";
 import ConditionBuilder from "./ConditionBuilder";
+import AnalysisCard from "./AnalysisCard";
 import { convertToStrategySpec } from "../utils/strategyConverter";
 
 export default function StrategyBuilder() {
   const [entryChain, setEntryChain] = useState<ConditionChain | null>(null);
   const [exitChain, setExitChain] = useState<ConditionChain | null>(null);
-  const [result, setResult] = useState<BacktestResult | null>(null);
+  const [response, setResponse] = useState<BacktestResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [symbols, setSymbols] = useState<string[]>([]);
@@ -105,10 +106,10 @@ export default function StrategyBuilder() {
 
     setLoading(true);
     setError(null);
-    setResult(null);
+    setResponse(null);
 
     try {
-      const response = await fetch("http://localhost:3000/backtest", {
+      const httpResponse = await fetch("http://localhost:3000/backtest", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -116,12 +117,12 @@ export default function StrategyBuilder() {
         body: JSON.stringify(strategy),
       });
 
-      if (!response.ok) {
-        throw new Error(`Backtest failed: ${response.statusText}`);
+      if (!httpResponse.ok) {
+        throw new Error(`Backtest failed: ${httpResponse.statusText}`);
       }
 
-      const backtestResult = await response.json();
-      setResult(backtestResult);
+      const backtestResponse = await httpResponse.json();
+      setResponse(backtestResponse);
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
@@ -316,31 +317,32 @@ export default function StrategyBuilder() {
           </div>
 
           {/* Right Column: Results */}
-          <div>
-            {result ? (
-              <div className="bg-slate-900/50 rounded-xl p-6 border border-slate-800">
-                <h2 className="text-xl font-medium text-white mb-6">
-                  Backtest Results
-                </h2>
+          <div className="space-y-6">
+            {response ? (
+              <>
+                <div className="bg-slate-900/50 rounded-xl p-6 border border-slate-800">
+                  <h2 className="text-xl font-medium text-white mb-6">
+                    Backtest Results
+                  </h2>
 
-                <div className="mb-6 p-6 bg-slate-900 rounded-lg border border-slate-800">
-                  <div className="text-sm font-light text-slate-400 mb-1">Total P/L</div>
-                  <div className={`text-4xl font-semibold ${result.total_profit_or_loss >= 0 ? 'text-emerald-400' : 'text-red-400'
-                    }`}>
-                    {result.total_profit_or_loss >= 0 ? '+' : ''}
-                    ${result.total_profit_or_loss.toFixed(2)}
+                  <div className="mb-6 p-6 bg-slate-900 rounded-lg border border-slate-800">
+                    <div className="text-sm font-light text-slate-400 mb-1">Total P/L</div>
+                    <div className={`text-4xl font-semibold ${response.result.total_profit_or_loss >= 0 ? 'text-emerald-400' : 'text-red-400'
+                      }`}>
+                      {response.result.total_profit_or_loss >= 0 ? '+' : ''}
+                      ${response.result.total_profit_or_loss.toFixed(2)}
+                    </div>
                   </div>
-                </div>
 
-                <h3 className="text-lg font-medium text-white mb-4">
-                  Trades ({Object.keys(result.trades).length})
-                </h3>
+                  <h3 className="text-lg font-medium text-white mb-4">
+                    Trades ({Object.keys(response.result.trades).length})
+                  </h3>
 
-                {Object.keys(result.trades).length === 0 ? (
-                  <p className="text-slate-400 text-sm font-light">No trades executed.</p>
-                ) : (
-                  <div className="space-y-3 max-h-[600px] overflow-y-auto">
-                    {Object.entries(result.trades)
+                  {Object.keys(response.result.trades).length === 0 ? (
+                    <p className="text-slate-400 text-sm font-light">No trades executed.</p>
+                  ) : (
+                    <div className="space-y-3 max-h-[600px] overflow-y-auto">
+                      {Object.entries(response.result.trades)
                       .sort(([idA], [idB]) => {
                         const numA = parseInt(idA.replace('TRADE', ''));
                         const numB = parseInt(idB.replace('TRADE', ''));
@@ -395,7 +397,11 @@ export default function StrategyBuilder() {
                       })}
                   </div>
                 )}
-              </div>
+                </div>
+
+                {/* Strategy Analysis Card */}
+                <AnalysisCard analysis={response.analysis} />
+              </>
             ) : (
               <div className="bg-slate-900/50 rounded-xl p-6 border border-slate-800 h-full flex items-center justify-center min-h-[400px]">
                 <div className="text-center text-slate-500">
