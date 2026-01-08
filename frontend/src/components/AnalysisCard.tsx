@@ -35,46 +35,74 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
 
   return (
     <div className="bg-slate-900/50 rounded-xl p-6 border border-slate-800">
-      <h2 className="text-xl font-medium text-white mb-6">Strategy Analysis</h2>
+      <div className="mb-6">
+        <h2 className="text-xl font-semibold text-white mb-2">Strategy Analysis</h2>
+        <p className="text-sm text-slate-400">
+          Statistical validation of your strategy's performance
+        </p>
+      </div>
 
       {/* Performance Metrics */}
-      <div className="grid grid-cols-2 gap-4 mb-6">
-        <div className="p-4 bg-slate-900 rounded-lg border border-slate-800">
-          <div className="text-sm font-light text-slate-400 mb-1">Profit Factor</div>
-          <div className={`text-2xl font-semibold ${
-            performance.profit_factor >= 2 ? "text-emerald-400" :
-            performance.profit_factor >= 1 ? "text-yellow-400" :
-            "text-red-400"
-          }`}>
-            {performance.profit_factor.toFixed(3)}
+      <div className="space-y-4 mb-6">
+        <div className="p-4 bg-slate-900 rounded-lg border border-slate-800 hover:border-slate-700 transition-colors">
+          <div className="flex items-start justify-between mb-2">
+            <div>
+              <div className="text-sm font-medium text-slate-300 mb-1">Profit Factor</div>
+              <div className="text-xs text-slate-500">Gross profit ÷ Gross loss</div>
+            </div>
+            <div className={`text-3xl font-bold ${
+              performance.profit_factor >= 2 ? "text-emerald-400" :
+              performance.profit_factor >= 1.5 ? "text-yellow-400" :
+              performance.profit_factor >= 1 ? "text-orange-400" :
+              "text-red-400"
+            }`}>
+              {performance.profit_factor.toFixed(2)}
+            </div>
           </div>
-          <div className="text-xs text-slate-500 mt-1">
-            {performance.profit_factor >= 2 ? "Excellent" :
-             performance.profit_factor >= 1.5 ? "Good" :
-             performance.profit_factor >= 1 ? "Profitable" : "Unprofitable"}
+          <div className="text-xs text-slate-400 leading-relaxed">
+            {performance.profit_factor >= 2
+              ? "Excellent - For every $1 lost, you make $" + performance.profit_factor.toFixed(2)
+              : performance.profit_factor >= 1.5
+              ? "Good - Strong edge with decent risk/reward balance"
+              : performance.profit_factor >= 1
+              ? "Profitable - Making money but with relatively high losses"
+              : "Unprofitable - Losing more than gaining"}
           </div>
         </div>
 
-        <div className="p-4 bg-slate-900 rounded-lg border border-slate-800">
-          <div className="text-sm font-light text-slate-400 mb-1">Sharpe Ratio</div>
-          <div className={`text-2xl font-semibold ${
-            performance.sharpe_ratio >= 2 ? "text-emerald-400" :
-            performance.sharpe_ratio >= 1 ? "text-yellow-400" :
-            "text-red-400"
-          }`}>
-            {performance.sharpe_ratio.toFixed(3)}
+        <div className="p-4 bg-slate-900 rounded-lg border border-slate-800 hover:border-slate-700 transition-colors">
+          <div className="flex items-start justify-between mb-2">
+            <div>
+              <div className="text-sm font-medium text-slate-300 mb-1">Sharpe Ratio</div>
+              <div className="text-xs text-slate-500">Risk-adjusted returns</div>
+            </div>
+            <div className={`text-3xl font-bold ${
+              performance.sharpe_ratio >= 2 ? "text-emerald-400" :
+              performance.sharpe_ratio >= 1 ? "text-yellow-400" :
+              performance.sharpe_ratio >= 0 ? "text-orange-400" :
+              "text-red-400"
+            }`}>
+              {performance.sharpe_ratio.toFixed(2)}
+            </div>
           </div>
-          <div className="text-xs text-slate-500 mt-1">
-            {performance.sharpe_ratio >= 3 ? "Excellent" :
-             performance.sharpe_ratio >= 2 ? "Very Good" :
-             performance.sharpe_ratio >= 1 ? "Good" : "Poor"}
+          <div className="text-xs text-slate-400 leading-relaxed">
+            {performance.sharpe_ratio >= 3
+              ? "Exceptional - Outstanding returns relative to volatility"
+              : performance.sharpe_ratio >= 2
+              ? "Very Good - Strong returns with controlled risk"
+              : performance.sharpe_ratio >= 1
+              ? "Good - Decent returns for the risk taken"
+              : performance.sharpe_ratio >= 0
+              ? "Poor - Returns don't justify the volatility"
+              : "Negative - Losing money on average"}
           </div>
         </div>
       </div>
 
       {/* Monte Carlo Permutation Tests */}
       <div className="space-y-4 mb-6">
-        <div className="p-4 bg-slate-900 rounded-lg border border-slate-800">
+        <h3 className="text-base font-semibold text-white mb-3">Statistical Significance</h3>
+        <div className="p-4 bg-slate-900 rounded-lg border border-slate-800 hover:border-slate-700 transition-colors">
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-light text-slate-400">In-Sample MCPT (1000 permutations)</div>
             <div className={`text-lg font-semibold ${getPValueColor(in_sample_mcpt)}`}>
@@ -97,7 +125,7 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
         </div>
 
         {walk_forward_mcpt !== null && (
-          <div className="p-4 bg-slate-900 rounded-lg border border-slate-800">
+          <div className="p-4 bg-slate-900 rounded-lg border border-slate-800 hover:border-slate-700 transition-colors">
             <div className="flex items-center justify-between mb-2">
               <div className="text-sm font-light text-slate-400">Walk-Forward MCPT</div>
               <div className={`text-lg font-semibold ${getPValueColor(walk_forward_mcpt)}`}>
@@ -122,12 +150,12 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
 
       {/* Parameter Sensitivity Heatmap */}
       {Object.keys(parameter_sensitivity).length > 0 && (
-        <div className="mt-6">
-          <h3 className="text-lg font-medium text-white mb-2">Parameter Sensitivity</h3>
-          <p className="text-xs text-slate-400 mb-4">
+        <div className="pt-6 border-t border-slate-800">
+          <h3 className="text-base font-semibold text-white mb-2">Parameter Sensitivity</h3>
+          <p className="text-xs text-slate-400 leading-relaxed mb-4">
             Shows how profit factor changes with different parameter values.
-            Stable strategies should show consistent performance across nearby values, not sharp peaks.
-            Greener = better performance relative to other values tested.
+            Stable strategies show consistent performance across nearby values (smooth color gradients),
+            while curve-fitted strategies show sharp peaks. Greener indicates better absolute performance.
           </p>
           <div className="space-y-4">
             {Object.entries(parameter_sensitivity).map(([paramName, values]) => {
@@ -156,22 +184,27 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
 
               return (
                 <div key={paramName} className="p-4 bg-slate-900 rounded-lg border border-slate-800">
-                  <div className="text-sm font-medium text-slate-300 mb-3">{paramName}</div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="text-sm font-medium text-slate-300">{paramName}</div>
+                    <div className="text-xs text-slate-500">
+                      Avg: <span className="text-slate-400 font-medium">{avgProfit.toFixed(2)}</span>
+                    </div>
+                  </div>
 
                   {/* Heatmap */}
-                  <div className="flex gap-1 mb-2">
+                  <div className="flex gap-1 mb-3">
                     {values.map(([window, profitFactor], idx) => {
                       const color = getAbsoluteColor(profitFactor);
 
                       return (
                         <div
                           key={idx}
-                          className={`flex-1 h-16 ${color} rounded relative group cursor-pointer transition-all hover:scale-105`}
+                          className={`flex-1 h-20 ${color} rounded-md relative group cursor-pointer transition-all hover:scale-110 hover:z-10 shadow-sm`}
                           title={`Window: ${window}, PF: ${profitFactor.toFixed(3)}`}
                         >
-                          <div className="absolute inset-0 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 bg-black/70 rounded transition-opacity">
-                            <div className="text-xs text-white font-medium">{window}</div>
-                            <div className="text-xs text-slate-300">{profitFactor.toFixed(2)}</div>
+                          <div className="absolute inset-0 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 bg-black/80 rounded-md transition-opacity">
+                            <div className="text-xs text-white font-semibold">{window}</div>
+                            <div className="text-xs text-emerald-400 font-medium mt-0.5">PF: {profitFactor.toFixed(2)}</div>
                           </div>
                         </div>
                       );
@@ -179,9 +212,9 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
                   </div>
 
                   {/* Stats */}
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>Range: {minProfit.toFixed(2)} - {maxProfit.toFixed(2)}</span>
-                    <span>Avg: {avgProfit.toFixed(2)}</span>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-slate-500">Range</span>
+                    <span className="text-slate-400 font-mono">{minProfit.toFixed(2)} — {maxProfit.toFixed(2)}</span>
                   </div>
                 </div>
               );

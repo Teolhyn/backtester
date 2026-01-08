@@ -147,18 +147,21 @@ export default function StrategyBuilder() {
           <div className="space-y-6">
             {/* Symbol, Resolution & Period Selector */}
             <div className="bg-slate-900/50 rounded-xl p-6 border border-slate-800">
-              <h2 className="text-xl font-medium text-white mb-6">Backtest Parameters</h2>
+              <div className="mb-6">
+                <h2 className="text-xl font-semibold text-white mb-2">Backtest Parameters</h2>
+                <p className="text-sm text-slate-400">Configure market data and position sizing</p>
+              </div>
 
               <div className="space-y-4">
                 {/* Symbol Selector */}
                 <div>
-                  <label className="block text-sm font-light text-slate-400 mb-2">
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
                     Symbol
                   </label>
                   <select
                     value={selectedSymbol}
                     onChange={(e) => setSelectedSymbol(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
+                    className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all hover:border-slate-600"
                   >
                     {symbols.length === 0 && (
                       <option value="">Loading symbols...</option>
@@ -173,14 +176,14 @@ export default function StrategyBuilder() {
 
                 {/* Resolution Selector */}
                 <div>
-                  <label className="block text-sm font-light text-slate-400 mb-2">
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
                     Resolution
                   </label>
                   <select
                     value={selectedResolution}
                     onChange={(e) => setSelectedResolution(e.target.value)}
                     disabled={resolutions.length === 0}
-                    className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all hover:border-slate-600 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {resolutions.length === 0 && (
                       <option value="">Loading resolutions...</option>
@@ -197,7 +200,7 @@ export default function StrategyBuilder() {
                 {dateRange && (
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-light text-slate-400 mb-2">
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
                         Start Date
                       </label>
                       <input
@@ -206,11 +209,11 @@ export default function StrategyBuilder() {
                         onChange={(e) => setStartDate(e.target.value)}
                         min={dateRange.min}
                         max={dateRange.max}
-                        className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
+                        className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all hover:border-slate-600"
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-light text-slate-400 mb-2">
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
                         End Date
                       </label>
                       <input
@@ -219,7 +222,7 @@ export default function StrategyBuilder() {
                         onChange={(e) => setEndDate(e.target.value)}
                         min={dateRange.min}
                         max={dateRange.max}
-                        className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
+                        className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all hover:border-slate-600"
                       />
                     </div>
                   </div>
@@ -228,7 +231,7 @@ export default function StrategyBuilder() {
                 {/* Account & Entry Size */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-light text-slate-400 mb-2">
+                    <label className="block text-sm font-medium text-slate-300 mb-2">
                       Account Size ($)
                     </label>
                     <input
@@ -237,11 +240,11 @@ export default function StrategyBuilder() {
                       onChange={(e) => setAccountSize(Number(e.target.value))}
                       min="0"
                       step="100"
-                      className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
+                      className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all hover:border-slate-600 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-light text-slate-400 mb-2">
+                    <label className="block text-sm font-medium text-slate-300 mb-2">
                       Entry Size ($)
                     </label>
                     <input
@@ -250,36 +253,39 @@ export default function StrategyBuilder() {
                       onChange={(e) => setEntrySize(Number(e.target.value))}
                       min="0"
                       step="100"
-                      className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
+                      className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all hover:border-slate-600 font-mono"
                     />
                   </div>
                 </div>
 
                 {/* Leverage */}
                 <div>
-                  <label className="block text-sm font-light text-slate-400 mb-2">
-                    Leverage (1x - 100x)
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Leverage
                   </label>
-                  <input
-                    type="number"
-                    value={leverage}
-                    onChange={(e) => setLeverage(Number(e.target.value))}
-                    min="1"
-                    max="100"
-                    step="1"
-                    className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
-                  />
+                  <div className="relative">
+                    <input
+                      type="number"
+                      value={leverage}
+                      onChange={(e) => setLeverage(Number(e.target.value))}
+                      min="1"
+                      max="100"
+                      step="1"
+                      className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all hover:border-slate-600 font-mono"
+                    />
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 text-sm">×</span>
+                  </div>
                 </div>
 
                 {/* Direction */}
                 <div>
-                  <label className="block text-sm font-light text-slate-400 mb-2">
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
                     Direction
                   </label>
                   <select
                     value={direction}
                     onChange={(e) => setDirection(e.target.value as Direction)}
-                    className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
+                    className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all hover:border-slate-600 font-medium"
                   >
                     <option value="Long">Long</option>
                     <option value="Short">Short</option>
@@ -303,15 +309,30 @@ export default function StrategyBuilder() {
             <button
               onClick={handleBacktest}
               disabled={loading || !canRunBacktest}
-              className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed text-black font-medium py-3.5 px-6 rounded-lg transition-colors"
+              className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed text-black font-semibold py-4 px-6 rounded-lg transition-all hover:shadow-lg hover:shadow-emerald-500/20 active:scale-[0.98]"
             >
-              {loading ? "Running Backtest..." : "Run Backtest"}
+              {loading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <svg className="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Running Analysis...
+                </span>
+              ) : "Run Backtest"}
             </button>
 
             {error && (
-              <div className="bg-red-900/30 border border-red-800 text-red-400 px-4 py-3 rounded-lg">
-                <p className="font-medium">Error</p>
-                <p className="text-sm font-light">{error}</p>
+              <div className="bg-red-900/30 border border-red-800 text-red-400 px-4 py-3.5 rounded-lg animate-in fade-in slide-in-from-top-2 duration-300">
+                <div className="flex items-start gap-3">
+                  <svg className="w-5 h-5 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                  </svg>
+                  <div>
+                    <p className="font-semibold">Error</p>
+                    <p className="text-sm font-light mt-1">{error}</p>
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -320,26 +341,38 @@ export default function StrategyBuilder() {
           <div className="space-y-6">
             {response ? (
               <>
-                <div className="bg-slate-900/50 rounded-xl p-6 border border-slate-800">
-                  <h2 className="text-xl font-medium text-white mb-6">
-                    Backtest Results
-                  </h2>
+                <div className="bg-slate-900/50 rounded-xl p-6 border border-slate-800 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                  <div className="mb-6">
+                    <h2 className="text-xl font-semibold text-white mb-2">
+                      Backtest Results
+                    </h2>
+                    <p className="text-sm text-slate-400">Performance summary of your strategy</p>
+                  </div>
 
                   <div className="mb-6 p-6 bg-slate-900 rounded-lg border border-slate-800">
-                    <div className="text-sm font-light text-slate-400 mb-1">Total P/L</div>
-                    <div className={`text-4xl font-semibold ${response.result.total_profit_or_loss >= 0 ? 'text-emerald-400' : 'text-red-400'
+                    <div className="text-sm font-medium text-slate-400 mb-2">Total P/L</div>
+                    <div className={`text-5xl font-bold ${response.result.total_profit_or_loss >= 0 ? 'text-emerald-400' : 'text-red-400'
                       }`}>
                       {response.result.total_profit_or_loss >= 0 ? '+' : ''}
                       ${response.result.total_profit_or_loss.toFixed(2)}
                     </div>
+                    <div className="text-xs text-slate-500 mt-2">
+                      {Object.keys(response.result.trades).length} {Object.keys(response.result.trades).length === 1 ? 'trade' : 'trades'} executed
+                    </div>
                   </div>
 
-                  <h3 className="text-lg font-medium text-white mb-4">
-                    Trades ({Object.keys(response.result.trades).length})
+                  <h3 className="text-base font-semibold text-white mb-4">
+                    Trade History
                   </h3>
 
                   {Object.keys(response.result.trades).length === 0 ? (
-                    <p className="text-slate-400 text-sm font-light">No trades executed.</p>
+                    <div className="text-center py-8 text-slate-500">
+                      <svg className="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      <p className="text-sm font-medium">No trades executed</p>
+                      <p className="text-xs mt-1">Strategy conditions were never met during this period</p>
+                    </div>
                   ) : (
                     <div className="space-y-3 max-h-[600px] overflow-y-auto">
                       {Object.entries(response.result.trades)
@@ -353,13 +386,13 @@ export default function StrategyBuilder() {
                         return (
                           <div
                             key={id}
-                            className="p-4 bg-slate-900 rounded-lg border border-slate-800"
+                            className="p-4 bg-slate-900 rounded-lg border border-slate-800 hover:border-slate-700 transition-colors"
                           >
                             <div className="flex items-center justify-between mb-3">
-                              <span className="text-sm font-light text-slate-400">
-                                Trade {tradeNumber}
+                              <span className="text-xs font-medium text-slate-500">
+                                #{tradeNumber}
                               </span>
-                              <span className={`font-medium ${trade.pl >= 0 ? 'text-emerald-400' : 'text-red-400'
+                              <span className={`font-semibold text-lg ${trade.pl >= 0 ? 'text-emerald-400' : 'text-red-400'
                                 }`}>
                                 {trade.pl >= 0 ? '+' : ''}${trade.pl.toFixed(2)}
                               </span>
@@ -386,9 +419,9 @@ export default function StrategyBuilder() {
                                 </div>
                               </div>
                               <div className="pt-3 border-t border-slate-800">
-                                <div className="text-slate-500 text-xs font-light">Account Balance</div>
-                                <div className="font-mono text-white font-medium mt-1">
-                                  ${trade.account_size.toFixed(2)}
+                                <div className="text-slate-500 text-xs font-medium">Account Balance</div>
+                                <div className="font-mono text-slate-300 font-semibold mt-1">
+                                  ${trade.account_size.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </div>
                               </div>
                             </div>
@@ -403,10 +436,16 @@ export default function StrategyBuilder() {
                 <AnalysisCard analysis={response.analysis} />
               </>
             ) : (
-              <div className="bg-slate-900/50 rounded-xl p-6 border border-slate-800 h-full flex items-center justify-center min-h-[400px]">
+              <div className="bg-slate-900/50 rounded-xl p-6 border border-slate-800 border-dashed h-full flex items-center justify-center min-h-[400px]">
                 <div className="text-center text-slate-500">
-                  <p className="text-sm font-light">
-                    Configure your strategy and run a backtest
+                  <svg className="w-16 h-16 mx-auto mb-4 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                  </svg>
+                  <p className="text-base font-medium mb-1">
+                    Ready to test your strategy
+                  </p>
+                  <p className="text-sm text-slate-600">
+                    Configure parameters and conditions, then run your backtest
                   </p>
                 </div>
               </div>
