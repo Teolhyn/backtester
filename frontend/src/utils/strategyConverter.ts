@@ -1,5 +1,5 @@
 import type { ConditionChain, SimpleCondition, Value } from "../components/ConditionBuilder";
-import type { ExprSpec, StrategySpec } from "../types/strategy";
+import type { Direction, ExprSpec, StrategySpec } from "../types/strategy";
 
 export function convertToStrategySpec(
   symbol: string,
@@ -10,7 +10,8 @@ export function convertToStrategySpec(
   endDate: string,
   accountSize: number,
   entrySize: number,
-  leverage: number
+  leverage: number,
+  direction: Direction
 ): StrategySpec | null {
   if (!symbol || !entryChain || !exitChain || !resolution) {
     return null;
@@ -110,6 +111,7 @@ export function convertToStrategySpec(
     account_size: accountSize,
     entry_size: entrySize,
     leverage,
+    direction,
     expressions,
     entry: entryIndex,
     exit: exitIndex,

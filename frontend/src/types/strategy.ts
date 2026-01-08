@@ -1,3 +1,5 @@
+export type Direction = "Long" | "Short";
+
 export type ValueSpec =
   | { kind: "Price" }
   | { kind: "Const"; value: number }
@@ -23,6 +25,7 @@ export interface StrategySpec {
   account_size: number;
   entry_size: number;
   leverage: number;
+  direction: Direction;
   expressions: ExprSpec[];
   entry: number;
   exit: number;

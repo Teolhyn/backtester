@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import type { BacktestResult } from "../types/strategy";
+import type { BacktestResult, Direction } from "../types/strategy";
 import type { ConditionChain } from "./ConditionBuilder";
 import ConditionBuilder from "./ConditionBuilder";
 import { convertToStrategySpec } from "../utils/strategyConverter";
@@ -20,6 +20,7 @@ export default function StrategyBuilder() {
   const [accountSize, setAccountSize] = useState<number>(10000);
   const [entrySize, setEntrySize] = useState<number>(1000);
   const [leverage, setLeverage] = useState<number>(1);
+  const [direction, setDirection] = useState<Direction>("Long");
 
   useEffect(() => {
     fetchSymbols();
@@ -93,7 +94,8 @@ export default function StrategyBuilder() {
       endDate,
       accountSize,
       entrySize,
-      leverage
+      leverage,
+      direction
     );
 
     if (!strategy) {
@@ -133,10 +135,10 @@ export default function StrategyBuilder() {
     <div className="min-h-screen bg-slate-950 p-8">
       <div className="max-w-7xl mx-auto">
         <div className="mb-12">
-          <div className="flex items-center gap-3">
+          <a href="/" className="flex items-center gap-3">
             <div className="w-7 h-7 bg-emerald-400 rounded"></div>
-            <span className="text-xl font-semibold text-white">Atlas</span>
-          </div>
+            <span className="text-2xl font-semibold text-white font-gloria">Atlas</span>
+          </a>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -267,6 +269,21 @@ export default function StrategyBuilder() {
                     className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
                   />
                 </div>
+
+                {/* Direction */}
+                <div>
+                  <label className="block text-sm font-light text-slate-400 mb-2">
+                    Direction
+                  </label>
+                  <select
+                    value={direction}
+                    onChange={(e) => setDirection(e.target.value as Direction)}
+                    className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
+                  >
+                    <option value="Long">Long</option>
+                    <option value="Short">Short</option>
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -308,9 +325,8 @@ export default function StrategyBuilder() {
 
                 <div className="mb-6 p-6 bg-slate-900 rounded-lg border border-slate-800">
                   <div className="text-sm font-light text-slate-400 mb-1">Total P/L</div>
-                  <div className={`text-4xl font-semibold ${
-                    result.total_profit_or_loss >= 0 ? 'text-emerald-400' : 'text-red-400'
-                  }`}>
+                  <div className={`text-4xl font-semibold ${result.total_profit_or_loss >= 0 ? 'text-emerald-400' : 'text-red-400'
+                    }`}>
                     {result.total_profit_or_loss >= 0 ? '+' : ''}
                     ${result.total_profit_or_loss.toFixed(2)}
                   </div>
@@ -341,9 +357,8 @@ export default function StrategyBuilder() {
                               <span className="text-sm font-light text-slate-400">
                                 Trade {tradeNumber}
                               </span>
-                              <span className={`font-medium ${
-                                trade.pl >= 0 ? 'text-emerald-400' : 'text-red-400'
-                              }`}>
+                              <span className={`font-medium ${trade.pl >= 0 ? 'text-emerald-400' : 'text-red-400'
+                                }`}>
                                 {trade.pl >= 0 ? '+' : ''}${trade.pl.toFixed(2)}
                               </span>
                             </div>
