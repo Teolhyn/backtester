@@ -7,6 +7,20 @@ interface AnalysisCardProps {
 export default function AnalysisCard({ analysis }: AnalysisCardProps) {
   const { performance, in_sample_mcpt, walk_forward_mcpt, parameter_sensitivity } = analysis;
 
+  // Handle missing performance data
+  if (!performance || performance.profit_factor == null || performance.sharpe_ratio == null) {
+    return (
+      <div className="bg-slate-900/50 rounded-xl p-6 border border-slate-800">
+        <div className="mb-6">
+          <h2 className="text-xl font-semibold text-white mb-2">Strategy Analysis</h2>
+          <p className="text-sm text-slate-400">
+            Loading performance data...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   // Helper to determine p-value significance color (gradient-based)
   const getPValueColor = (pValue: number) => {
     if (pValue < 0.01) return "text-emerald-400";
@@ -50,12 +64,11 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
               <div className="text-sm font-medium text-slate-300 mb-1">Profit Factor</div>
               <div className="text-xs text-slate-500">Gross profit ÷ Gross loss</div>
             </div>
-            <div className={`text-3xl font-bold ${
-              performance.profit_factor >= 2 ? "text-emerald-400" :
+            <div className={`text-3xl font-bold ${performance.profit_factor >= 2 ? "text-emerald-400" :
               performance.profit_factor >= 1.5 ? "text-yellow-400" :
-              performance.profit_factor >= 1 ? "text-orange-400" :
-              "text-red-400"
-            }`}>
+                performance.profit_factor >= 1 ? "text-orange-400" :
+                  "text-red-400"
+              }`}>
               {performance.profit_factor.toFixed(2)}
             </div>
           </div>
@@ -63,10 +76,10 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
             {performance.profit_factor >= 2
               ? "Excellent - For every $1 lost, you make $" + performance.profit_factor.toFixed(2)
               : performance.profit_factor >= 1.5
-              ? "Good - Strong edge with decent risk/reward balance"
-              : performance.profit_factor >= 1
-              ? "Profitable - Making money but with relatively high losses"
-              : "Unprofitable - Losing more than gaining"}
+                ? "Good - Strong edge with decent risk/reward balance"
+                : performance.profit_factor >= 1
+                  ? "Profitable - Making money but with relatively high losses"
+                  : "Unprofitable - Losing more than gaining"}
           </div>
         </div>
 
@@ -76,12 +89,11 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
               <div className="text-sm font-medium text-slate-300 mb-1">Sharpe Ratio</div>
               <div className="text-xs text-slate-500">Risk-adjusted returns</div>
             </div>
-            <div className={`text-3xl font-bold ${
-              performance.sharpe_ratio >= 2 ? "text-emerald-400" :
+            <div className={`text-3xl font-bold ${performance.sharpe_ratio >= 2 ? "text-emerald-400" :
               performance.sharpe_ratio >= 1 ? "text-yellow-400" :
-              performance.sharpe_ratio >= 0 ? "text-orange-400" :
-              "text-red-400"
-            }`}>
+                performance.sharpe_ratio >= 0 ? "text-orange-400" :
+                  "text-red-400"
+              }`}>
               {performance.sharpe_ratio.toFixed(2)}
             </div>
           </div>
@@ -89,12 +101,12 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
             {performance.sharpe_ratio >= 3
               ? "Exceptional - Outstanding returns relative to volatility"
               : performance.sharpe_ratio >= 2
-              ? "Very Good - Strong returns with controlled risk"
-              : performance.sharpe_ratio >= 1
-              ? "Good - Decent returns for the risk taken"
-              : performance.sharpe_ratio >= 0
-              ? "Poor - Returns don't justify the volatility"
-              : "Negative - Losing money on average"}
+                ? "Very Good - Strong returns with controlled risk"
+                : performance.sharpe_ratio >= 1
+                  ? "Good - Decent returns for the risk taken"
+                  : performance.sharpe_ratio >= 0
+                    ? "Poor - Returns don't justify the volatility"
+                    : "Negative - Losing money on average"}
           </div>
         </div>
       </div>
@@ -154,8 +166,8 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
           <h3 className="text-base font-semibold text-white mb-2">Parameter Sensitivity</h3>
           <p className="text-xs text-slate-400 leading-relaxed mb-4">
             Shows how profit factor changes with different parameter values.
-            Stable strategies show consistent performance across nearby values (smooth color gradients),
-            while curve-fitted strategies show sharp peaks. Greener indicates better absolute performance.
+            Colors show each value as a percentage of that parameter's maximum - if all values are near the max (mostly green),
+            the strategy is robust. Large color variations indicate sensitivity and potential overfitting.
           </p>
           <div className="space-y-4">
             {Object.entries(parameter_sensitivity).map(([paramName, values]) => {
@@ -166,19 +178,17 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
               const minProfit = Math.min(...profitFactors);
               const avgProfit = profitFactors.reduce((a, b) => a + b, 0) / profitFactors.length;
 
-              // Use relative scoring based on absolute performance quality
-              const getAbsoluteColor = (profitFactor: number) => {
-                // Excellent range (PF >= 2.5)
-                if (profitFactor >= 2.5) return "bg-emerald-500";
-                // Very good range (PF 2.0-2.5)
-                if (profitFactor >= 2.0) return "bg-emerald-400";
-                // Good range (PF 1.5-2.0)
-                if (profitFactor >= 1.5) return "bg-yellow-400";
-                // Decent range (PF 1.2-1.5)
-                if (profitFactor >= 1.2) return "bg-yellow-500";
-                // Marginal range (PF 1.0-1.2)
-                if (profitFactor >= 1.0) return "bg-orange-400";
-                // Unprofitable
+              // Use percentage of this parameter's max
+              const getNormalizedColor = (profitFactor: number) => {
+                const percentOfMax = profitFactor / maxProfit;
+
+                // Map percentage of parameter's max to color gradient
+                if (percentOfMax >= 0.95) return "bg-emerald-400";
+                if (percentOfMax >= 0.85) return "bg-emerald-600";
+                if (percentOfMax >= 0.75) return "bg-yellow-400";
+                if (percentOfMax >= 0.60) return "bg-yellow-600";
+                if (percentOfMax >= 0.45) return "bg-orange-400";
+                if (percentOfMax >= 0.30) return "bg-orange-600";
                 return "bg-red-500";
               };
 
@@ -194,7 +204,7 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
                   {/* Heatmap */}
                   <div className="flex gap-1 mb-3">
                     {values.map(([window, profitFactor], idx) => {
-                      const color = getAbsoluteColor(profitFactor);
+                      const color = getNormalizedColor(profitFactor);
 
                       return (
                         <div

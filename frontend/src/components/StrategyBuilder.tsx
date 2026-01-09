@@ -138,7 +138,7 @@ export default function StrategyBuilder() {
         <div className="mb-12">
           <a href="/" className="flex items-center gap-3">
             <div className="w-7 h-7 bg-emerald-400 rounded"></div>
-            <span className="text-2xl font-semibold text-white font-gloria">Atlas</span>
+            <span className="-ml-8 mt-0.5 text-2xl font-semibold text-white font-gloria tracking-tighter">B    acktester</span>
           </a>
         </div>
 
@@ -376,60 +376,60 @@ export default function StrategyBuilder() {
                   ) : (
                     <div className="space-y-3 max-h-[600px] overflow-y-auto">
                       {Object.entries(response.result.trades)
-                      .sort(([idA], [idB]) => {
-                        const numA = parseInt(idA.replace('TRADE', ''));
-                        const numB = parseInt(idB.replace('TRADE', ''));
-                        return numA - numB;
-                      })
-                      .map(([id, trade]) => {
-                        const tradeNumber = parseInt(id.replace('TRADE', '')) + 1;
-                        return (
-                          <div
-                            key={id}
-                            className="p-4 bg-slate-900 rounded-lg border border-slate-800 hover:border-slate-700 transition-colors"
-                          >
-                            <div className="flex items-center justify-between mb-3">
-                              <span className="text-xs font-medium text-slate-500">
-                                #{tradeNumber}
-                              </span>
-                              <span className={`font-semibold text-lg ${trade.pl >= 0 ? 'text-emerald-400' : 'text-red-400'
-                                }`}>
-                                {trade.pl >= 0 ? '+' : ''}${trade.pl.toFixed(2)}
-                              </span>
-                            </div>
-                            <div className="space-y-3">
-                              <div className="grid grid-cols-2 gap-4 text-sm">
-                                <div>
-                                  <div className="text-slate-500 text-xs font-light">Entry Price</div>
-                                  <div className="font-mono text-white font-medium mt-1">
-                                    ${trade.entry.toFixed(2)}
+                        .sort(([idA], [idB]) => {
+                          const numA = parseInt(idA.replace('TRADE', ''));
+                          const numB = parseInt(idB.replace('TRADE', ''));
+                          return numA - numB;
+                        })
+                        .map(([id, trade]) => {
+                          const tradeNumber = parseInt(id.replace('TRADE', '')) + 1;
+                          return (
+                            <div
+                              key={id}
+                              className="p-4 bg-slate-900 rounded-lg border border-slate-800 hover:border-slate-700 transition-colors"
+                            >
+                              <div className="flex items-center justify-between mb-3">
+                                <span className="text-xs font-medium text-slate-500">
+                                  #{tradeNumber}
+                                </span>
+                                <span className={`font-semibold text-lg ${trade.pl >= 0 ? 'text-emerald-400' : 'text-red-400'
+                                  }`}>
+                                  {trade.pl >= 0 ? '+' : ''}${trade.pl.toFixed(2)}
+                                </span>
+                              </div>
+                              <div className="space-y-3">
+                                <div className="grid grid-cols-2 gap-4 text-sm">
+                                  <div>
+                                    <div className="text-slate-500 text-xs font-light">Entry Price</div>
+                                    <div className="font-mono text-white font-medium mt-1">
+                                      ${trade.entry.toFixed(2)}
+                                    </div>
+                                    <div className="text-slate-600 text-xs mt-1">
+                                      {trade.entry_time}
+                                    </div>
                                   </div>
-                                  <div className="text-slate-600 text-xs mt-1">
-                                    {trade.entry_time}
+                                  <div>
+                                    <div className="text-slate-500 text-xs font-light">Exit Price</div>
+                                    <div className="font-mono text-white font-medium mt-1">
+                                      ${trade.exit.toFixed(2)}
+                                    </div>
+                                    <div className="text-slate-600 text-xs mt-1">
+                                      {trade.exit_time}
+                                    </div>
                                   </div>
                                 </div>
-                                <div>
-                                  <div className="text-slate-500 text-xs font-light">Exit Price</div>
-                                  <div className="font-mono text-white font-medium mt-1">
-                                    ${trade.exit.toFixed(2)}
-                                  </div>
-                                  <div className="text-slate-600 text-xs mt-1">
-                                    {trade.exit_time}
+                                <div className="pt-3 border-t border-slate-800">
+                                  <div className="text-slate-500 text-xs font-medium">Account Balance</div>
+                                  <div className="font-mono text-slate-300 font-semibold mt-1">
+                                    ${trade.account_size.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                   </div>
                                 </div>
                               </div>
-                              <div className="pt-3 border-t border-slate-800">
-                                <div className="text-slate-500 text-xs font-medium">Account Balance</div>
-                                <div className="font-mono text-slate-300 font-semibold mt-1">
-                                  ${trade.account_size.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                </div>
-                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                  </div>
-                )}
+                          );
+                        })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Strategy Analysis Card */}

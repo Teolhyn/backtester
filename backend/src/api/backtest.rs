@@ -164,8 +164,6 @@ fn backtest(
     }
 
     let mut account_size = spec.account_size;
-    let entry_size = spec.entry_size;
-    let leverage = spec.leverage;
 
     let Strategy {
         expression_pool: pool,
@@ -194,7 +192,7 @@ fn backtest(
     };
 
     for p in prices.iter().skip(1) {
-        if account_size < entry_size {
+        if account_size < spec.entry_size {
             break;
         }
 
@@ -227,18 +225,18 @@ fn backtest(
             position_open = true;
             entry_price = price;
             entry_time = p.datetime.format("%Y-%m-%d %H:%M:%S").to_string();
-            account_size -= entry_size;
+            account_size -= spec.entry_size;
         }
 
         if position_open && pool.eval_bool(exit_expr, &ctx) {
             position_open = false;
             exit_price = price;
-            let profit = (((exit_price / entry_price) * entry_size) - entry_size)
-                * leverage
+            let profit = (((exit_price / entry_price) * spec.entry_size) - spec.entry_size)
+                * spec.leverage
                 * direction_multiplier;
             let exit_time = p.datetime.format("%Y-%m-%d %H:%M:%S").to_string();
             pls.push(profit);
-            account_size += entry_size + profit;
+            account_size += spec.entry_size + profit;
             trades.insert(
                 format!("TRADE{}", trade_i),
                 Trade {
