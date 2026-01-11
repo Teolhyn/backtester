@@ -32,13 +32,13 @@ export default function ConditionBuilder({ chain, onChange, label }: ConditionBu
     type: "cross",
     cross: "above",
     left: { type: "ema", window: 20 },
-    right: { type: "sma", window: 50 }
+    right: { type: "sma", window: 50 },
   });
 
   const handleCreateChain = () => {
     onChange({
       conditions: [createDefaultCondition()],
-      operators: []
+      operators: [],
     });
   };
 
@@ -46,7 +46,7 @@ export default function ConditionBuilder({ chain, onChange, label }: ConditionBu
     if (!chain) return;
     onChange({
       conditions: [...chain.conditions, createDefaultCondition()],
-      operators: [...chain.operators, operator]
+      operators: [...chain.operators, operator],
     });
   };
 
@@ -60,7 +60,7 @@ export default function ConditionBuilder({ chain, onChange, label }: ConditionBu
     } else {
       onChange({
         conditions: newConditions,
-        operators: newOperators.slice(0, newConditions.length - 1)
+        operators: newOperators.slice(0, newConditions.length - 1),
       });
     }
   };
@@ -71,7 +71,7 @@ export default function ConditionBuilder({ chain, onChange, label }: ConditionBu
     newConditions[index] = condition;
     onChange({
       ...chain,
-      conditions: newConditions
+      conditions: newConditions,
     });
   };
 
@@ -81,23 +81,23 @@ export default function ConditionBuilder({ chain, onChange, label }: ConditionBu
     newOperators[index] = operator;
     onChange({
       ...chain,
-      operators: newOperators
+      operators: newOperators,
     });
   };
 
   return (
-    <div className="bg-slate-900/50 rounded-xl p-6 border border-slate-800">
-      <h2 className="text-xl font-medium text-white mb-6">{label}</h2>
+    <div className="bg-slate-900 rounded-2xl p-8 border border-slate-800 shadow-2xl">
+      <h2 className="text-2xl font-semibold text-white mb-6 tracking-tight">{label}</h2>
 
       {!chain ? (
         <button
           onClick={handleCreateChain}
-          className="w-full bg-slate-800 hover:bg-slate-700 text-white font-medium py-3 px-4 rounded-lg transition-colors border border-slate-700"
+          className="w-full bg-slate-800/60 hover:bg-slate-700/80 backdrop-blur-sm text-white font-semibold py-4 px-6 rounded-xl transition-all duration-200 border border-slate-700/50 hover:border-slate-600/80 hover:shadow-lg"
         >
           Create Condition
         </button>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {chain.conditions.map((condition, index) => (
             <div key={condition.id}>
               <ConditionEditor
@@ -108,30 +108,40 @@ export default function ConditionBuilder({ chain, onChange, label }: ConditionBu
               />
 
               {index < chain.conditions.length - 1 && (
-                <div className="flex items-center justify-center my-3">
-                  <select
-                    value={chain.operators[index]}
-                    onChange={(e) => handleUpdateOperator(index, e.target.value as "and" | "or")}
-                    className="px-4 py-2 bg-emerald-500/10 border border-emerald-500/30 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none font-medium text-emerald-400"
-                  >
-                    <option value="and">AND</option>
-                    <option value="or">OR</option>
-                  </select>
+                <div className="flex items-center justify-center my-4">
+                  <div className="relative">
+                    <select
+                      value={chain.operators[index]}
+                      onChange={(e) => handleUpdateOperator(index, e.target.value as "and" | "or")}
+                      className="pl-6 pr-10 py-2.5 bg-emerald-500/10 backdrop-blur-sm border border-emerald-500/40 rounded-xl
+                        focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                        font-bold text-emerald-400 tracking-wide transition-all duration-200 hover:bg-emerald-500/20
+                        appearance-none cursor-pointer"
+                    >
+                      <option value="and" className="bg-slate-900 text-white py-2">AND</option>
+                      <option value="or" className="bg-slate-900 text-white py-2">OR</option>
+                    </select>
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                      <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
           ))}
 
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-3 pt-2">
             <button
               onClick={() => handleAddCondition("and")}
-              className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors border border-slate-700"
+              className="bg-slate-800/60 hover:bg-slate-700/80 backdrop-blur-sm text-white font-semibold py-3 px-5 rounded-xl transition-all duration-200 border border-slate-700/50 hover:border-slate-600/80"
             >
               + Add AND
             </button>
             <button
               onClick={() => handleAddCondition("or")}
-              className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-medium py-2.5 px-4 rounded-lg transition-colors border border-slate-700"
+              className="bg-slate-800/60 hover:bg-slate-700/80 backdrop-blur-sm text-white font-semibold py-3 px-5 rounded-xl transition-all duration-200 border border-slate-700/50 hover:border-slate-600/80"
             >
               + Add OR
             </button>
@@ -139,15 +149,15 @@ export default function ConditionBuilder({ chain, onChange, label }: ConditionBu
 
           <button
             onClick={() => onChange(null)}
-            className="w-full bg-red-900/30 hover:bg-red-900/40 text-red-400 font-medium py-2.5 px-4 rounded-lg transition-colors border border-red-800"
+            className="w-full bg-red-900/30 hover:bg-red-900/40 backdrop-blur-sm text-red-400 font-semibold py-3 px-5 rounded-xl transition-all duration-200 border border-red-800/50 hover:border-red-700/60"
           >
             Clear All
           </button>
 
           {/* Preview */}
-          <div className="mt-4 p-3 bg-slate-900 rounded-lg border border-slate-800">
-            <div className="text-xs font-light text-slate-500 mb-1">Preview</div>
-            <code className="text-sm text-slate-300 font-light whitespace-pre-wrap break-words">
+          <div className="mt-6 p-5 bg-slate-900/60 backdrop-blur-sm rounded-xl border border-slate-800/50">
+            <div className="text-xs font-medium text-slate-500 mb-2 tracking-wide uppercase">Preview</div>
+            <code className="text-sm text-slate-300 font-mono font-light whitespace-pre-wrap break-words leading-relaxed">
               {formatChain(chain)}
             </code>
           </div>
@@ -168,7 +178,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
   const updateValue = (side: "left" | "right", updates: Partial<Value>) => {
     onChange({
       ...condition,
-      [side]: { ...condition[side], ...updates }
+      [side]: { ...condition[side], ...updates },
     });
   };
 
@@ -176,22 +186,37 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
     const value = condition[side];
 
     return (
-      <div className="space-y-2">
-        <select
-          value={value.type}
-          onChange={(e) => updateValue(side, {
-            type: e.target.value as Value["type"],
-            window: e.target.value === "sma" || e.target.value === "ema" || e.target.value === "vwma" ? 20 : undefined,
-            value: e.target.value === "const" ? 100 : undefined
-          })}
-          className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition-colors"
-        >
-          <option value="price">Price</option>
-          <option value="const">Constant</option>
-          <option value="sma">SMA</option>
-          <option value="ema">EMA</option>
-          <option value="vwma">VWMA</option>
-        </select>
+      <div className="space-y-2.5">
+        <div className="relative">
+          <select
+            value={value.type}
+            onChange={(e) =>
+              updateValue(side, {
+                type: e.target.value as Value["type"],
+                window:
+                  e.target.value === "sma" || e.target.value === "ema" || e.target.value === "vwma"
+                    ? 20
+                    : undefined,
+                value: e.target.value === "const" ? 100 : undefined,
+              })
+            }
+            className="w-full px-4 py-2.5 pr-10 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+              focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+              text-sm font-medium transition-all duration-200 hover:border-slate-600/80
+              appearance-none cursor-pointer"
+          >
+            <option value="price" className="bg-slate-900 text-white py-2">Price</option>
+            <option value="const" className="bg-slate-900 text-white py-2">Constant</option>
+            <option value="sma" className="bg-slate-900 text-white py-2">SMA</option>
+            <option value="ema" className="bg-slate-900 text-white py-2">EMA</option>
+            <option value="vwma" className="bg-slate-900 text-white py-2">VWMA</option>
+          </select>
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+            <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </div>
 
         {(value.type === "sma" || value.type === "ema" || value.type === "vwma") && (
           <input
@@ -199,7 +224,9 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
             placeholder="Window"
             value={value.window || 20}
             onChange={(e) => updateValue(side, { window: parseInt(e.target.value) || 20 })}
-            className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition-colors"
+            className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+              focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+              text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
           />
         )}
 
@@ -209,7 +236,9 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
             placeholder="Value"
             value={value.value || 0}
             onChange={(e) => updateValue(side, { value: parseFloat(e.target.value) || 0 })}
-            className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition-colors"
+            className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+              focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+              text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
           />
         )}
       </div>
@@ -217,73 +246,108 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
   };
 
   return (
-    <div className="p-4 rounded-lg border border-slate-800 bg-slate-900 relative">
+    <div className="p-6 rounded-xl border border-slate-800/50 bg-slate-900/60 backdrop-blur-sm relative">
       {showRemove && (
         <button
           onClick={onRemove}
-          className="absolute top-2 right-2 text-red-400 hover:text-red-300 text-xs font-medium px-2 py-1 rounded bg-red-900/30 border border-red-800"
+          className="absolute top-4 right-4 text-red-400 hover:text-red-300 text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-900/30 border border-red-800/50 hover:bg-red-900/40 transition-all duration-200"
         >
           Remove
         </button>
       )}
 
-      <div className="grid grid-cols-3 gap-4 items-center">
-        {/* Left side */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Left Value */}
         <div>
-          <label className="block text-xs font-light text-slate-400 mb-2">
+          <label className="block text-xs font-medium text-slate-400 mb-2.5 tracking-wide uppercase">
             First Value
           </label>
           {renderValueInput("left")}
         </div>
 
         {/* Operator */}
-        <div className="text-center">
-          <label className="block text-xs font-light text-slate-400 mb-2">
+        <div>
+          <label className="block text-xs font-medium text-slate-400 mb-2.5 tracking-wide uppercase text-center">
             Operator
           </label>
-          <select
-            value={condition.type}
-            onChange={(e) => {
-              const newType = e.target.value as "cross" | "comparison";
-              onChange({
-                ...condition,
-                type: newType,
-                cross: newType === "cross" ? "above" : undefined,
-                comparison: newType === "comparison" ? "greater" : undefined
-              });
-            }}
-            className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm mb-2 transition-colors"
-          >
-            <option value="cross">Cross</option>
-            <option value="comparison">Compare</option>
-          </select>
+          <div className="space-y-2.5">
+            <div className="relative">
+              <select
+                value={condition.type}
+                onChange={(e) => {
+                  const newType = e.target.value as "cross" | "comparison";
+                  onChange({
+                    ...condition,
+                    type: newType,
+                    cross: newType === "cross" ? "above" : undefined,
+                    comparison: newType === "comparison" ? "greater" : undefined,
+                  });
+                }}
+                className="w-full px-4 py-2.5 pr-10 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                  focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                  text-sm font-medium transition-all duration-200 hover:border-slate-600/80
+                  appearance-none cursor-pointer"
+              >
+                <option value="cross" className="bg-slate-900 text-white py-2">Cross</option>
+                <option value="comparison" className="bg-slate-900 text-white py-2">Compare</option>
+              </select>
+              <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
 
-          {condition.type === "cross" && (
-            <select
-              value={condition.cross}
-              onChange={(e) => onChange({ ...condition, cross: e.target.value as "above" | "below" })}
-              className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition-colors"
-            >
-              <option value="above">Above</option>
-              <option value="below">Below</option>
-            </select>
-          )}
-          {condition.type === "comparison" && (
-            <select
-              value={condition.comparison}
-              onChange={(e) => onChange({ ...condition, comparison: e.target.value as "greater" | "less" | "equals" })}
-              className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm transition-colors"
-            >
-              <option value="greater">&gt;</option>
-              <option value="less">&lt;</option>
-              <option value="equals">==</option>
-            </select>
-          )}
+            {condition.type === "cross" && (
+              <div className="relative">
+                <select
+                  value={condition.cross}
+                  onChange={(e) => onChange({ ...condition, cross: e.target.value as "above" | "below" })}
+                  className="w-full px-4 py-2.5 pr-10 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                    focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                    text-sm font-medium transition-all duration-200 hover:border-slate-600/80
+                    appearance-none cursor-pointer"
+                >
+                  <option value="above" className="bg-slate-900 text-white py-2">Above</option>
+                  <option value="below" className="bg-slate-900 text-white py-2">Below</option>
+                </select>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                  <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
+            )}
+
+            {condition.type === "comparison" && (
+              <div className="relative">
+                <select
+                  value={condition.comparison}
+                  onChange={(e) =>
+                    onChange({ ...condition, comparison: e.target.value as "greater" | "less" | "equals" })
+                  }
+                  className="w-full px-4 py-2.5 pr-10 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                    focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                    text-sm font-medium transition-all duration-200 hover:border-slate-600/80
+                    appearance-none cursor-pointer"
+                >
+                  <option value="greater" className="bg-slate-900 text-white py-2">&gt;</option>
+                  <option value="less" className="bg-slate-900 text-white py-2">&lt;</option>
+                  <option value="equals" className="bg-slate-900 text-white py-2">==</option>
+                </select>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                  <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Right side */}
+        {/* Right Value */}
         <div>
-          <label className="block text-xs font-light text-slate-400 mb-2">
+          <label className="block text-xs font-medium text-slate-400 mb-2.5 tracking-wide uppercase">
             Second Value
           </label>
           {renderValueInput("right")}

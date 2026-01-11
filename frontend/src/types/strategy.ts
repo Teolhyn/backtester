@@ -26,6 +26,7 @@ export interface StrategySpec {
   entry_size: number;
   leverage: number;
   direction: Direction;
+  fee_percentage: number;
   expressions: ExprSpec[];
   entry: number;
   exit: number;

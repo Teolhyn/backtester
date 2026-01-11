@@ -1,9 +1,9 @@
-use log::{info, warn};
+use log::info;
 use rand::seq::SliceRandom;
 use rand::thread_rng;
 use statrs::statistics::Statistics;
 use std::collections::HashMap;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use crate::api::types::{ApiError, ApiResponse};
 use crate::api::util::get_prices_for_symbol;
@@ -111,6 +111,7 @@ pub struct StrategySpec {
     pub entry_size: f64,
     pub leverage: f64,
     pub direction: Direction,
+    pub fee_percentage: f64,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -231,9 +232,12 @@ fn backtest(
         if position_open && pool.eval_bool(exit_expr, &ctx) {
             position_open = false;
             exit_price = price;
+            let fees = spec.fee_percentage * spec.entry_size / 100.; // Divide
+            // by 100 as it's sent as 5% == 5.0
             let profit = (((exit_price / entry_price) * spec.entry_size) - spec.entry_size)
                 * spec.leverage
-                * direction_multiplier;
+                * direction_multiplier
+                - fees;
             let exit_time = p.datetime.format("%Y-%m-%d %H:%M:%S").to_string();
             pls.push(profit);
             account_size += spec.entry_size + profit;
@@ -260,9 +264,6 @@ fn backtest(
     };
 
     let performance = calculate_performance(pls);
-
-    // info!("Profit factor: {:?}", performance.profit_factor);
-    // info!("Sharpe ratio: {:?}", performance.sharpe_ratio);
 
     Ok((result, performance))
 }

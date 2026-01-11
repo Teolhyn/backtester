@@ -8,11 +8,15 @@
 
 html {
   scroll-behavior: smooth;
+  background-color: rgb(2 6 23);
 }
 
 body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background-color: rgb(2 6 23);
+  margin: 0;
+  padding: 0;
 }
 
 /* Custom scrollbar */

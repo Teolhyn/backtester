@@ -11,6 +11,7 @@ export function convertToStrategySpec(
   accountSize: number,
   entrySize: number,
   leverage: number,
+  feePercentage: number,
   direction: Direction
 ): StrategySpec | null {
   if (!symbol || !entryChain || !exitChain || !resolution) {
@@ -111,6 +112,7 @@ export function convertToStrategySpec(
     account_size: accountSize,
     entry_size: entrySize,
     leverage,
+    fee_percentage: feePercentage,
     direction,
     expressions,
     entry: entryIndex,
