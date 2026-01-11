@@ -55,10 +55,13 @@ export interface StrategyAnalysis {
   performance: StrategyPerformance;
   in_sample_mcpt: number;
   walk_forward_mcpt: number | null;
+  walk_forward_performance: StrategyPerformance | null;
+  walk_forward_mcpt_unavailable_reason: string | null;
   parameter_sensitivity: Record<string, Array<[number, number]>>;
 }
 
 export interface BacktestResponse {
   result: BacktestResult;
+  walk_forward_result: BacktestResult | null;
   analysis: StrategyAnalysis;
 }

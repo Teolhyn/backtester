@@ -86,6 +86,74 @@ export default function StrategyBuilder() {
     }
   };
 
+  const checkWalkForwardAvailability = (
+    endDateStr: string,
+    maxDateStr: string,
+    resolution: string
+  ): string | null => {
+    if (!endDateStr || !maxDateStr) return null;
+
+    const end = new Date(endDateStr);
+    const max = new Date(maxDateStr);
+
+    // Calculate minimum OOS period based on resolution
+    let minOOSBars = 100;
+    let barDurationMs: number;
+    let timeUnit: string;
+
+    switch (resolution) {
+      case "1d":
+        barDurationMs = 24 * 60 * 60 * 1000; // 1 day in ms
+        timeUnit = "days";
+        break;
+      case "1w":
+        barDurationMs = 7 * 24 * 60 * 60 * 1000; // 1 week in ms
+        timeUnit = "weeks";
+        break;
+      case "1mo":
+        barDurationMs = 30 * 24 * 60 * 60 * 1000; // ~1 month in ms
+        timeUnit = "months";
+        minOOSBars = 12; // 12 months for monthly data
+        break;
+      case "60m":
+      case "1h":
+        barDurationMs = 60 * 60 * 1000; // 1 hour in ms
+        timeUnit = "hours";
+        break;
+      case "30m":
+        barDurationMs = 30 * 60 * 1000;
+        timeUnit = "30-min bars";
+        break;
+      case "15m":
+        barDurationMs = 15 * 60 * 1000;
+        timeUnit = "15-min bars";
+        break;
+      case "5m":
+        barDurationMs = 5 * 60 * 1000;
+        timeUnit = "5-min bars";
+        break;
+      case "2m":
+        barDurationMs = 2 * 60 * 1000;
+        timeUnit = "2-min bars";
+        break;
+      case "1m":
+        barDurationMs = 60 * 1000;
+        timeUnit = "minutes";
+        break;
+      default:
+        return null;
+    }
+
+    const availableOOSMs = max.getTime() - end.getTime();
+    const availableBars = Math.floor(availableOOSMs / barDurationMs);
+
+    if (availableBars < minOOSBars) {
+      return `Walk-forward test requires ${minOOSBars} ${timeUnit} of out-of-sample data after the end date. Only ${availableBars} ${timeUnit} available.`;
+    }
+
+    return null;
+  };
+
   const handleBacktest = async () => {
     const strategy = convertToStrategySpec(
       selectedSymbol,
@@ -228,38 +296,64 @@ export default function StrategyBuilder() {
 
                 {/* Date Range */}
                 {dateRange && (
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-2 tracking-wide">
-                        Start Date
-                      </label>
-                      <input
-                        type="date"
-                        value={startDate}
-                        onChange={(e) => setStartDate(e.target.value)}
-                        min={dateRange.min}
-                        max={dateRange.max}
-                        className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700/50 text-white rounded-xl
-                          focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
-                          transition-all duration-200 hover:border-slate-600/80 font-medium"
-                      />
+                  <>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-slate-300 mb-2 tracking-wide">
+                          Start Date
+                        </label>
+                        <input
+                          type="date"
+                          value={startDate}
+                          onChange={(e) => setStartDate(e.target.value)}
+                          min={dateRange.min}
+                          max={dateRange.max}
+                          className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700/50 text-white rounded-xl
+                            focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                            transition-all duration-200 hover:border-slate-600/80 font-medium"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-300 mb-2 tracking-wide">
+                          End Date
+                        </label>
+                        <input
+                          type="date"
+                          value={endDate}
+                          onChange={(e) => setEndDate(e.target.value)}
+                          min={dateRange.min}
+                          max={dateRange.max}
+                          className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700/50 text-white rounded-xl
+                            focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                            transition-all duration-200 hover:border-slate-600/80 font-medium"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-2 tracking-wide">
-                        End Date
-                      </label>
-                      <input
-                        type="date"
-                        value={endDate}
-                        onChange={(e) => setEndDate(e.target.value)}
-                        min={dateRange.min}
-                        max={dateRange.max}
-                        className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700/50 text-white rounded-xl
-                          focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
-                          transition-all duration-200 hover:border-slate-600/80 font-medium"
-                      />
-                    </div>
-                  </div>
+                    {(() => {
+                      const walkForwardWarning = checkWalkForwardAvailability(
+                        endDate,
+                        dateRange.max,
+                        selectedResolution
+                      );
+                      return walkForwardWarning ? (
+                        <div className="px-3 py-2.5 bg-amber-500/10 border border-amber-500/30 rounded-lg">
+                          <div className="flex items-start gap-2">
+                            <svg className="w-4 h-4 text-amber-400 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                            </svg>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-semibold text-amber-300 mb-0.5">
+                                Walk-Forward Test Unavailable
+                              </p>
+                              <p className="text-xs text-amber-200/90 leading-relaxed">
+                                {walkForwardWarning}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ) : null;
+                    })()}
+                  </>
                 )}
 
                 {/* Account & Entry Size */}
@@ -547,6 +641,83 @@ export default function StrategyBuilder() {
                           );
                         })}
                     </div>
+                  )}
+
+                  {/* Walk-Forward Trades */}
+                  {response.walk_forward_result && Object.keys(response.walk_forward_result.trades).length > 0 && (
+                    <>
+                      <h3 className="text-lg font-semibold text-white mb-4 tracking-tight mt-8">
+                        Walk-Forward Trades
+                      </h3>
+
+                      <div className="space-y-3 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
+                        {Object.entries(response.walk_forward_result.trades)
+                          .sort(([idA], [idB]) => {
+                            const numA = parseInt(idA.replace("TRADE", ""));
+                            const numB = parseInt(idB.replace("TRADE", ""));
+                            return numA - numB;
+                          })
+                          .map(([id, trade]) => {
+                            const tradeNumber = parseInt(id.replace("TRADE", "")) + 1;
+                            return (
+                              <div
+                                key={id}
+                                className="p-5 bg-slate-900/60 rounded-xl border border-blue-500/50 hover:border-blue-500/70 transition-all duration-200"
+                              >
+                                <div className="flex items-center justify-between mb-4">
+                                  <span className="text-xs font-medium text-slate-500 tracking-wider">
+                                    TRADE #{tradeNumber}
+                                  </span>
+                                  <span
+                                    className={`font-bold text-xl tabular-nums ${trade.pl >= 0 ? "text-emerald-400" : "text-red-400"
+                                      }`}
+                                  >
+                                    {trade.pl >= 0 ? "+" : ""}${trade.pl.toFixed(2)}
+                                  </span>
+                                </div>
+                                <div className="space-y-4">
+                                  <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                      <div className="text-slate-500 text-xs font-medium mb-1.5 tracking-wide">
+                                        Entry
+                                      </div>
+                                      <div className="font-mono text-white font-semibold tabular-nums">
+                                        ${trade.entry.toFixed(2)}
+                                      </div>
+                                      <div className="text-slate-600 text-xs mt-1 font-light">
+                                        {trade.entry_time}
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <div className="text-slate-500 text-xs font-medium mb-1.5 tracking-wide">
+                                        Exit
+                                      </div>
+                                      <div className="font-mono text-white font-semibold tabular-nums">
+                                        ${trade.exit.toFixed(2)}
+                                      </div>
+                                      <div className="text-slate-600 text-xs mt-1 font-light">
+                                        {trade.exit_time}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="pt-4 border-t border-slate-800/50">
+                                    <div className="text-slate-500 text-xs font-medium mb-1.5 tracking-wide">
+                                      Account Balance
+                                    </div>
+                                    <div className="font-mono text-slate-300 font-semibold tabular-nums">
+                                      $
+                                      {trade.account_size.toLocaleString("en-US", {
+                                        minimumFractionDigits: 2,
+                                        maximumFractionDigits: 2,
+                                      })}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    </>
                   )}
                 </div>
 

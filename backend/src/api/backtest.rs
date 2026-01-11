@@ -6,13 +6,13 @@ use std::collections::HashMap;
 use std::time::Instant;
 
 use crate::api::types::{ApiError, ApiResponse};
-use crate::api::util::get_prices_for_symbol;
+use crate::api::util::{get_date_range, get_prices_for_symbol};
 use crate::expr::{EvalCtx, Expr, ExprPool, ExprRef, Value};
 use crate::indicators::{IndicatorId, IndicatorStore};
 use crate::models::Price;
 
 use axum::{Json, Router, routing::post};
-use chrono::NaiveDate;
+use chrono::{Duration, NaiveDate, NaiveDateTime};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug)]
@@ -79,6 +79,7 @@ pub struct BacktestResult {
 #[derive(Debug, Serialize)]
 pub struct BacktestResponse {
     result: BacktestResult,
+    walk_forward_result: Option<BacktestResult>,
     analysis: StrategyAnalysis,
 }
 
@@ -153,6 +154,8 @@ pub struct StrategyAnalysis {
     pub performance: StrategyPerformance,
     pub in_sample_mcpt: f64,
     pub walk_forward_mcpt: Option<f64>,
+    pub walk_forward_performance: Option<StrategyPerformance>,
+    pub walk_forward_mcpt_unavailable_reason: Option<String>,
     pub parameter_sensitivity: HashMap<String, Vec<(usize, f64)>>,
 }
 
@@ -326,6 +329,42 @@ fn get_permutation(prices: &[Price]) -> Vec<Price> {
     permuted
 }
 
+/// Validates if there's sufficient out-of-sample data for walk-forward MCPT
+fn validate_walkforward_data(
+    end_date: NaiveDateTime,
+    max_available_date: NaiveDateTime,
+    resolution: &str,
+    min_bars_required: usize,
+) -> Result<(), String> {
+    let bar_duration = match resolution {
+        "1d" => Duration::days(1),
+        "1w" => Duration::weeks(1),
+        "1mo" => Duration::days(30), // Approximate
+        "1h" | "60m" => Duration::hours(1),
+        "30m" => Duration::minutes(30),
+        "15m" => Duration::minutes(15),
+        "5m" => Duration::minutes(5),
+        "2m" => Duration::minutes(2),
+        "1m" => Duration::minutes(1),
+        _ => return Err(format!("Unsupported resolution: {}", resolution)),
+    };
+
+    let required_duration = bar_duration
+        .checked_mul(min_bars_required as i32)
+        .ok_or_else(|| "Duration calculation overflow".to_string())?;
+    let available_oos_period = max_available_date - end_date;
+
+    if available_oos_period < required_duration {
+        let available_bars = available_oos_period.num_seconds() / bar_duration.num_seconds();
+        return Err(format!(
+            "Insufficient out-of-sample data. Need {} bars after end date, but only {} available.",
+            min_bars_required, available_bars
+        ));
+    }
+
+    Ok(())
+}
+
 fn in_sample_monte_carlo_permutation_test(
     n: usize,
     prices: &[Price],
@@ -347,8 +386,43 @@ fn in_sample_monte_carlo_permutation_test(
     Ok(p_value)
 }
 
-fn walkforward_monte_carlo_permutation_test() {
-    todo!()
+/// Finds the maximum indicator window size in the strategy spec
+fn get_max_indicator_window(spec: &StrategySpec) -> usize {
+    spec.expressions
+        .iter()
+        .filter_map(|expr| match expr {
+            ExprSpec::Value(ValueSpec::SMA { window })
+            | ExprSpec::Value(ValueSpec::EMA { window })
+            | ExprSpec::Value(ValueSpec::VWMA { window }) => Some(*window),
+            _ => None,
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+fn walkforward_monte_carlo_permutation_test(
+    n: usize,
+    oos_prices: &[Price],
+    spec: &StrategySpec,
+) -> Result<Option<(f64, BacktestResult, StrategyPerformance)>, ApiError> {
+    // Run backtest on OOS data to get the actual OOS performance
+    let (result, oos_performance) = backtest(spec, oos_prices)?;
+
+    // Check if there were any trades in the OOS period
+    if result.trades.is_empty() {
+        info!("Walk-forward MCPT skipped: no trades in out-of-sample period");
+        return Ok(None);
+    }
+
+    // Check if performance metrics are valid (not NaN or Infinity)
+    if !oos_performance.profit_factor.is_finite() || !oos_performance.sharpe_ratio.is_finite() {
+        info!("Walk-forward MCPT skipped: invalid performance metrics (no losing or winning trades)");
+        return Ok(None);
+    }
+
+    // Reuse the existing MCPT function with OOS data and performance
+    let p_value = in_sample_monte_carlo_permutation_test(n, oos_prices, spec, &oos_performance)?;
+    Ok(Some((p_value, result, oos_performance)))
 }
 
 fn parameter_sensitivity_test(
@@ -388,7 +462,14 @@ fn parameter_sensitivity_test(
 
                 backtest(&test_spec, prices)
                     .ok()
-                    .map(|(_, perf)| (test_window, perf.profit_factor))
+                    .and_then(|(_, perf)| {
+                        // Only include results with valid (finite) profit factors
+                        if perf.profit_factor.is_finite() {
+                            Some((test_window, perf.profit_factor))
+                        } else {
+                            None
+                        }
+                    })
             })
             .collect();
 
@@ -410,12 +491,12 @@ async fn backtest_endpoint(
             .map(|d| d.and_hms_opt(0, 0, 0).unwrap())
     });
 
-    let end_date = spec.end_date.as_ref().and_then(|s| {
+    let end_date_naive = spec.end_date.as_ref().and_then(|s| {
         NaiveDate::parse_from_str(s, "%Y-%m-%d")
             .ok()
             .map(|d| d.and_hms_opt(23, 59, 59).unwrap())
     });
-    let prices = get_prices_for_symbol(&spec.symbol, &spec.resolution, start_date, end_date);
+    let prices = get_prices_for_symbol(&spec.symbol, &spec.resolution, start_date, end_date_naive);
 
     let (result, performance) = backtest(&spec, &prices)?;
 
@@ -425,10 +506,113 @@ async fn backtest_endpoint(
 
     let parameter_sensitivity = parameter_sensitivity_test(&prices, &spec);
 
+    // Validate walk-forward MCPT availability
+    let walk_forward_data =
+        if let Some(end_dt) = end_date_naive {
+            // Get the maximum available date for this symbol/resolution
+            if let Some(date_range) = get_date_range(&spec.symbol, &spec.resolution) {
+                if let Ok(max_available_date) = NaiveDate::parse_from_str(&date_range.max, "%Y-%m-%d") {
+                    let max_available_datetime = max_available_date.and_hms_opt(23, 59, 59).unwrap();
+
+                    // Validate if there's enough OOS data (require 100 bars minimum)
+                    match validate_walkforward_data(
+                        end_dt,
+                        max_available_datetime,
+                        &spec.resolution,
+                        100,
+                    ) {
+                        Ok(_) => {
+                            // Validation passed - fetch OOS prices and run walk-forward MCPT
+                            // We need to fetch warmup bars before the OOS period to allow indicators to initialize
+                            let max_window = get_max_indicator_window(&spec);
+
+                            // Calculate warmup period based on resolution
+                            let bar_duration = match spec.resolution.as_str() {
+                                "1d" => Duration::days(1),
+                                "1w" => Duration::weeks(1),
+                                "1mo" => Duration::days(30),
+                                "1h" | "60m" => Duration::hours(1),
+                                "30m" => Duration::minutes(30),
+                                "15m" => Duration::minutes(15),
+                                "5m" => Duration::minutes(5),
+                                "2m" => Duration::minutes(2),
+                                "1m" => Duration::minutes(1),
+                                _ => Duration::days(1), // Default fallback
+                            };
+
+                            let warmup_duration = bar_duration
+                                .checked_mul((max_window + 10) as i32) // +10 extra bars for safety
+                                .unwrap_or(Duration::days(1));
+
+                            // OOS starts at 00:00:00 the day after end_date (which is at 23:59:59)
+                            let oos_start = end_dt + Duration::seconds(1);
+
+                            // Fetch prices starting from before OOS period to allow warmup
+                            let fetch_start = oos_start - warmup_duration;
+                            let oos_prices = get_prices_for_symbol(
+                                &spec.symbol,
+                                &spec.resolution,
+                                Some(fetch_start),
+                                Some(max_available_datetime),
+                            );
+
+                            info!(
+                                "Walk-forward MCPT: fetching {} warmup bars (from {} to {}, OOS starts at {})",
+                                max_window,
+                                fetch_start.format("%Y-%m-%d %H:%M"),
+                                max_available_datetime.format("%Y-%m-%d %H:%M"),
+                                oos_start.format("%Y-%m-%d %H:%M")
+                            );
+
+                            if oos_prices.is_empty() {
+                                info!("Walk-forward MCPT skipped: no OOS prices found");
+                                (None, None, Some("No out-of-sample prices available".to_string()))
+                            } else {
+                                match walkforward_monte_carlo_permutation_test(1000, &oos_prices, &spec) {
+                                    Ok(Some((p_value, oos_result, oos_perf))) => {
+                                        info!("Walk-forward MCPT p-value: {:.4}", p_value);
+                                        (Some(p_value), Some((oos_result, oos_perf)), None)
+                                    }
+                                    Ok(None) => {
+                                        info!("Walk-forward MCPT skipped: no trades in OOS period");
+                                        (None, None, Some("No trades occurred in out-of-sample period".to_string()))
+                                    }
+                                    Err(e) => {
+                                        info!("Walk-forward MCPT failed: {:?}", e);
+                                        (None, None, Some("Walk-forward MCPT computation failed".to_string()))
+                                    }
+                                }
+                            }
+                        }
+                        Err(reason) => {
+                            info!("Walk-forward MCPT unavailable: {}", reason);
+                            (None, None, Some(reason))
+                        }
+                    }
+                } else {
+                    (None, None, Some("Could not parse maximum available date".to_string()))
+                }
+            } else {
+                (None, None, Some("Could not fetch date range for symbol/resolution".to_string()))
+            }
+        } else {
+            (None, None, Some("No end date specified".to_string()))
+        };
+
+    // Destructure walk-forward data
+    let (walk_forward_mcpt, walk_forward_oos_data, walk_forward_mcpt_unavailable_reason) = walk_forward_data;
+    let (walk_forward_result, walk_forward_performance) = if let Some((res, perf)) = walk_forward_oos_data {
+        (Some(res), Some(perf))
+    } else {
+        (None, None)
+    };
+
     let analysis = StrategyAnalysis {
         performance,
         in_sample_mcpt,
-        walk_forward_mcpt: None,
+        walk_forward_mcpt,
+        walk_forward_performance,
+        walk_forward_mcpt_unavailable_reason,
         parameter_sensitivity,
     };
 
@@ -441,7 +625,11 @@ async fn backtest_endpoint(
         analysis.in_sample_mcpt
     );
 
-    Ok(ApiResponse::JsonData(BacktestResponse { result, analysis }))
+    Ok(ApiResponse::JsonData(BacktestResponse {
+        result,
+        walk_forward_result,
+        analysis,
+    }))
 }
 
 pub fn backtest_router() -> Router {

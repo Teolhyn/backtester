@@ -98,68 +98,141 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
         </p>
       </div>
 
-      {/* Performance Metrics Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-        {/* Profit Factor */}
-        <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
-          <div className="flex items-start justify-between mb-4">
-            <div className="flex-1">
-              <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">Profit Factor</div>
-              <div className="text-xs text-slate-500 font-light">Gross profit ÷ Gross loss</div>
+      {/* In-Sample Performance Metrics */}
+      <div className="mb-8">
+        {analysis.walk_forward_performance && (
+          <h3 className="text-lg font-semibold text-white mb-4 tracking-tight">In-Sample Performance</h3>
+        )}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Profit Factor */}
+          <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
+            <div className="flex items-start justify-between mb-4">
+              <div className="flex-1">
+                <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">Profit Factor</div>
+                <div className="text-xs text-slate-500 font-light">Gross profit ÷ Gross loss</div>
+              </div>
+              <div
+                className={`text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
+                  performance.profit_factor,
+                  [2, 1.5, 1]
+                )} transition-colors duration-300`}
+              >
+                {performance.profit_factor.toFixed(2)}
+              </div>
             </div>
-            <div
-              className={`text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
-                performance.profit_factor,
-                [2, 1.5, 1]
-              )} transition-colors duration-300`}
-            >
-              {performance.profit_factor.toFixed(2)}
+            <div className="pt-4 border-t border-slate-800/50">
+              <p className="text-xs text-slate-400 leading-relaxed font-light">
+                {performance.profit_factor >= 2
+                  ? `Excellent—${performance.profit_factor.toFixed(2)}× return per dollar lost`
+                  : performance.profit_factor >= 1.5
+                    ? "Strong edge with favorable risk/reward"
+                    : performance.profit_factor >= 1
+                      ? "Profitable but with elevated losses"
+                      : "Net unprofitable"}
+              </p>
             </div>
           </div>
-          <div className="pt-4 border-t border-slate-800/50">
-            <p className="text-xs text-slate-400 leading-relaxed font-light">
-              {performance.profit_factor >= 2
-                ? `Excellent—${performance.profit_factor.toFixed(2)}× return per dollar lost`
-                : performance.profit_factor >= 1.5
-                  ? "Strong edge with favorable risk/reward"
-                  : performance.profit_factor >= 1
-                    ? "Profitable but with elevated losses"
-                    : "Net unprofitable"}
-            </p>
-          </div>
-        </div>
 
-        {/* Sharpe Ratio */}
-        <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
-          <div className="flex items-start justify-between mb-4">
-            <div className="flex-1">
-              <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">Sharpe Ratio</div>
-              <div className="text-xs text-slate-500 font-light">Risk-adjusted returns</div>
+          {/* Sharpe Ratio */}
+          <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
+            <div className="flex items-start justify-between mb-4">
+              <div className="flex-1">
+                <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">Sharpe Ratio</div>
+                <div className="text-xs text-slate-500 font-light">Risk-adjusted returns</div>
+              </div>
+              <div
+                className={`text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
+                  performance.sharpe_ratio,
+                  [2, 1, 0]
+                )} transition-colors duration-300`}
+              >
+                {performance.sharpe_ratio.toFixed(2)}
+              </div>
             </div>
-            <div
-              className={`text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
-                performance.sharpe_ratio,
-                [2, 1, 0]
-              )} transition-colors duration-300`}
-            >
-              {performance.sharpe_ratio.toFixed(2)}
+            <div className="pt-4 border-t border-slate-800/50">
+              <p className="text-xs text-slate-400 leading-relaxed font-light">
+                {performance.sharpe_ratio >= 3
+                  ? "Exceptional risk-adjusted performance"
+                  : performance.sharpe_ratio >= 2
+                    ? "Strong returns with controlled volatility"
+                    : performance.sharpe_ratio >= 1
+                      ? "Decent returns for risk level"
+                      : performance.sharpe_ratio >= 0
+                        ? "Returns don't justify volatility"
+                        : "Net negative performance"}
+              </p>
             </div>
-          </div>
-          <div className="pt-4 border-t border-slate-800/50">
-            <p className="text-xs text-slate-400 leading-relaxed font-light">
-              {performance.sharpe_ratio >= 3
-                ? "Exceptional risk-adjusted performance"
-                : performance.sharpe_ratio >= 2
-                  ? "Strong returns with controlled volatility"
-                  : performance.sharpe_ratio >= 1
-                    ? "Decent returns for risk level"
-                    : performance.sharpe_ratio >= 0
-                      ? "Returns don't justify volatility"
-                      : "Net negative performance"}
-            </p>
           </div>
         </div>
       </div>
+
+      {/* Walk-Forward (Out-of-Sample) Performance Metrics */}
+      {analysis.walk_forward_performance && (
+        <div className="mb-8">
+          <h3 className="text-lg font-semibold text-white mb-4 tracking-tight">Walk-Forward Performance</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Walk-Forward Profit Factor */}
+            <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex-1">
+                  <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">Profit Factor</div>
+                  <div className="text-xs text-slate-500 font-light">Gross profit ÷ Gross loss</div>
+                </div>
+                <div
+                  className={`text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
+                    analysis.walk_forward_performance.profit_factor,
+                    [2, 1.5, 1]
+                  )} transition-colors duration-300`}
+                >
+                  {analysis.walk_forward_performance.profit_factor.toFixed(2)}
+                </div>
+              </div>
+              <div className="pt-4 border-t border-slate-800/50">
+                <p className="text-xs text-slate-400 leading-relaxed font-light">
+                  {analysis.walk_forward_performance.profit_factor >= 2
+                    ? `Excellent—${analysis.walk_forward_performance.profit_factor.toFixed(2)}× return per dollar lost`
+                    : analysis.walk_forward_performance.profit_factor >= 1.5
+                      ? "Strong edge with favorable risk/reward"
+                      : analysis.walk_forward_performance.profit_factor >= 1
+                        ? "Profitable but with elevated losses"
+                        : "Net unprofitable"}
+                </p>
+              </div>
+            </div>
+
+            {/* Walk-Forward Sharpe Ratio */}
+            <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
+              <div className="flex items-start justify-between mb-4">
+                <div className="flex-1">
+                  <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">Sharpe Ratio</div>
+                  <div className="text-xs text-slate-500 font-light">Risk-adjusted returns</div>
+                </div>
+                <div
+                  className={`text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
+                    analysis.walk_forward_performance.sharpe_ratio,
+                    [2, 1, 0]
+                  )} transition-colors duration-300`}
+                >
+                  {analysis.walk_forward_performance.sharpe_ratio.toFixed(2)}
+                </div>
+              </div>
+              <div className="pt-4 border-t border-slate-800/50">
+                <p className="text-xs text-slate-400 leading-relaxed font-light">
+                  {analysis.walk_forward_performance.sharpe_ratio >= 3
+                    ? "Exceptional risk-adjusted performance"
+                    : analysis.walk_forward_performance.sharpe_ratio >= 2
+                      ? "Strong returns with controlled volatility"
+                      : analysis.walk_forward_performance.sharpe_ratio >= 1
+                        ? "Decent returns for risk level"
+                        : analysis.walk_forward_performance.sharpe_ratio >= 0
+                          ? "Returns don't justify volatility"
+                          : "Net negative performance"}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Statistical Significance Section */}
       <div className="mb-8">
@@ -196,7 +269,7 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
           </div>
 
           {/* Walk-Forward MCPT */}
-          {walk_forward_mcpt !== null && (
+          {walk_forward_mcpt !== null ? (
             <div className="bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300">
               <div className="flex items-baseline justify-between mb-3">
                 <div className="flex-1">
@@ -225,6 +298,27 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
                 />
               </div>
             </div>
+          ) : analysis.walk_forward_mcpt_unavailable_reason && (
+            <div className="bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50">
+              <div className="flex items-baseline justify-between mb-3">
+                <div className="flex-1">
+                  <div className="text-sm font-medium text-slate-300 mb-0.5">Walk-Forward MCPT</div>
+                  <div className="text-xs text-slate-500 font-light">Out-of-sample validation</div>
+                </div>
+                <div className="text-sm font-medium text-slate-400 italic">
+                  Unavailable
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2 p-3 bg-slate-800/40 border border-slate-700/40 rounded-lg">
+                <svg className="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                </svg>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  {analysis.walk_forward_mcpt_unavailable_reason}
+                </p>
+              </div>
+            </div>
           )}
         </div>
       </div>
@@ -245,7 +339,11 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
             {Object.entries(parameter_sensitivity).map(([paramName, values]) => {
               if (!values || values.length === 0) return null;
 
-              const profitFactors = values.map(([_, pf]) => pf);
+              // Filter out any invalid (null, NaN, Infinity) profit factors
+              const validValues = values.filter(([_, pf]) => pf != null && isFinite(pf));
+              if (validValues.length === 0) return null;
+
+              const profitFactors = validValues.map(([_, pf]) => pf);
               const maxProfit = Math.max(...profitFactors);
               const minProfit = Math.min(...profitFactors);
               const avgProfit = profitFactors.reduce((a, b) => a + b, 0) / profitFactors.length;
@@ -288,7 +386,7 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
 
                   {/* Heatmap */}
                   <div className="flex gap-1.5 mb-4">
-                    {values.map(([window, profitFactor], idx) => {
+                    {validValues.map(([window, profitFactor], idx) => {
                       const color = getNormalizedColor(profitFactor);
                       const percentOfMax = (profitFactor / maxProfit) * 100;
 
