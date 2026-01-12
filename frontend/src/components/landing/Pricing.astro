@@ -7,9 +7,9 @@
       Simple pricing
     </h2>
 
-    <div class="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+    <div class="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
       <!-- Free Plan -->
-      <div class="p-12 rounded-2xl border border-slate-800 bg-slate-900/30">
+      <div class="p-12 rounded-2xl border border-slate-800 bg-slate-900/30 flex flex-col h-full">
         <div class="mb-8">
           <h3 class="text-2xl font-medium text-white mb-2">Free</h3>
           <div class="flex items-baseline gap-2 mb-6">
@@ -43,14 +43,14 @@
 
         <a
           href="/app"
-          class="block w-full py-4 text-center font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-white transition-colors"
+          class="block w-full py-4 text-center font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-white transition-colors mt-auto"
         >
           Start Free
         </a>
       </div>
 
-      <!-- Pro Plan -->
-      <div class="p-12 rounded-2xl border-2 border-emerald-500/30 bg-slate-900/50 relative">
+      <!-- Basic Plan -->
+      <div class="p-12 rounded-2xl border-2 border-emerald-500/30 bg-slate-900/50 relative flex flex-col h-full">
         <div class="absolute -top-4 right-8">
           <span class="px-4 py-1 bg-emerald-500 text-black text-sm font-medium rounded-full">
             Popular
@@ -60,7 +60,7 @@
         <div class="mb-8">
           <h3 class="text-2xl font-medium text-white mb-2">Basic</h3>
           <div class="flex items-baseline gap-2 mb-6">
-            <span class="text-5xl font-semibold text-white">$19</span>
+            <span class="text-5xl font-semibold text-white">$9</span>
             <span class="text-slate-500 font-light">/ month</span>
           </div>
           <p class="text-slate-400 font-light">
@@ -91,15 +91,57 @@
             <svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
             </svg>
-            Priority support
+            Automatic strategy analysis
           </li>
         </ul>
 
         <a
           href="#"
-          class="block w-full py-4 text-center font-medium rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black transition-colors"
+          class="block w-full py-4 text-center font-medium rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black transition-colors mt-auto"
         >
           Get Started
+        </a>
+      </div>
+
+      
+      <!-- Pro Plan -->
+      <div class="p-12 rounded-2xl border-2 border-slate-800 bg-slate-900/50 relative flex flex-col h-full">
+        <div class="mb-8">
+          <h3 class="text-2xl font-medium text-white mb-2">Pro</h3>
+          <div class="flex items-baseline gap-2 mb-6">
+            <span class="text-5xl font-semibold text-white">$29</span>
+            <span class="text-slate-500 font-light">/ month</span>
+          </div>
+          <p class="text-slate-400 font-light">
+            Automated optimization for professional traders.
+          </p>
+        </div>
+
+        <ul class="space-y-4 mb-8">
+          <li class="flex items-center gap-3 text-slate-300 font-light">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            Everything in Basic
+          </li>
+          <li class="flex items-center gap-3 text-slate-300 font-light">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            Parameter optimizer
+          </li>
+          <li class="flex items-center gap-3 text-slate-300 font-light">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            Multi-ticker simulations
+          </li>
+        </ul>
+
+        <a
+          class="block w-full py-4 text-center font-medium rounded-lg bg-slate-800 text-black transition-colors cursor-not-allowed pointer-events-none mt-auto"
+        >
+          Coming Soon
         </a>
       </div>
     </div>

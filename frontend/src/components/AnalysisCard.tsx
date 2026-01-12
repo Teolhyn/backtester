@@ -98,17 +98,18 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
         </p>
       </div>
 
-      {/* In-Sample Performance Metrics */}
+      {/* Performance Metrics */}
       <div className="mb-8">
-        {analysis.walk_forward_performance && (
-          <h3 className="text-lg font-semibold text-white mb-4 tracking-tight">In-Sample Performance</h3>
-        )}
+        <h3 className="text-lg font-semibold text-white mb-4 tracking-tight">Performance</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Profit Factor */}
+          {/* In-Sample Profit Factor */}
           <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
             <div className="flex items-start justify-between mb-4">
               <div className="flex-1">
-                <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">Profit Factor</div>
+                <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">
+                  Profit Factor
+                  {analysis.walk_forward_performance && <span className="text-xs text-slate-500 ml-1">(In-Sample)</span>}
+                </div>
                 <div className="text-xs text-slate-500 font-light">Gross profit ÷ Gross loss</div>
               </div>
               <div
@@ -133,11 +134,14 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
             </div>
           </div>
 
-          {/* Sharpe Ratio */}
+          {/* In-Sample Sharpe Ratio */}
           <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
             <div className="flex items-start justify-between mb-4">
               <div className="flex-1">
-                <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">Sharpe Ratio</div>
+                <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">
+                  Sharpe Ratio
+                  {analysis.walk_forward_performance && <span className="text-xs text-slate-500 ml-1">(In-Sample)</span>}
+                </div>
                 <div className="text-xs text-slate-500 font-light">Risk-adjusted returns</div>
               </div>
               <div
@@ -163,19 +167,15 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
               </p>
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Walk-Forward (Out-of-Sample) Performance Metrics */}
-      {analysis.walk_forward_performance && (
-        <div className="mb-8">
-          <h3 className="text-lg font-semibold text-white mb-4 tracking-tight">Walk-Forward Performance</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Walk-Forward Profit Factor */}
+          {/* Walk-Forward Profit Factor */}
+          {analysis.walk_forward_performance && (
             <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">
-                  <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">Profit Factor</div>
+                  <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">
+                    Profit Factor <span className="text-xs text-slate-500 ml-1">(Walk-Forward)</span>
+                  </div>
                   <div className="text-xs text-slate-500 font-light">Gross profit ÷ Gross loss</div>
                 </div>
                 <div
@@ -199,12 +199,16 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
                 </p>
               </div>
             </div>
+          )}
 
-            {/* Walk-Forward Sharpe Ratio */}
+          {/* Walk-Forward Sharpe Ratio */}
+          {analysis.walk_forward_performance && (
             <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">
-                  <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">Sharpe Ratio</div>
+                  <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">
+                    Sharpe Ratio <span className="text-xs text-slate-500 ml-1">(Walk-Forward)</span>
+                  </div>
                   <div className="text-xs text-slate-500 font-light">Risk-adjusted returns</div>
                 </div>
                 <div
@@ -230,9 +234,9 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
                 </p>
               </div>
             </div>
-          </div>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Statistical Significance Section */}
       <div className="mb-8">
