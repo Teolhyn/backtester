@@ -11,8 +11,9 @@ use crate::expr::{EvalCtx, Expr, ExprPool, ExprRef, Value};
 use crate::indicators::{IndicatorId, IndicatorStore};
 use crate::models::Price;
 
-use axum::{Json, Router, routing::post};
+use axum::{Json, Router, routing::post, extract::State};
 use chrono::{Duration, NaiveDate, NaiveDateTime};
+use deadpool_diesel::postgres::Pool;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug)]
@@ -482,6 +483,7 @@ fn parameter_sensitivity_test(
 }
 
 async fn backtest_endpoint(
+    State(pool): State<Pool>,
     Json(spec): Json<StrategySpec>,
 ) -> Result<ApiResponse<BacktestResponse>, ApiError> {
     let start = Instant::now();
@@ -496,7 +498,9 @@ async fn backtest_endpoint(
             .ok()
             .map(|d| d.and_hms_opt(23, 59, 59).unwrap())
     });
-    let prices = get_prices_for_symbol(&spec.symbol, &spec.resolution, start_date, end_date_naive);
+    let prices = get_prices_for_symbol(&pool, &spec.symbol, &spec.resolution, start_date, end_date_naive)
+        .await
+        .map_err(|e| ApiError::InternalServerError)?;
 
     let (result, performance) = backtest(&spec, &prices)?;
 
@@ -509,7 +513,9 @@ async fn backtest_endpoint(
     // Validate walk-forward MCPT availability
     let walk_forward_data = if let Some(end_dt) = end_date_naive {
         // Get the maximum available date for this symbol/resolution
-        if let Some(date_range) = get_date_range(&spec.symbol, &spec.resolution) {
+        if let Some(date_range) = get_date_range(&pool, &spec.symbol, &spec.resolution)
+            .await
+            .map_err(|e| ApiError::InternalServerError)? {
             if let Ok(max_available_date) = NaiveDate::parse_from_str(&date_range.max, "%Y-%m-%d") {
                 let max_available_datetime = max_available_date.and_hms_opt(23, 59, 59).unwrap();
 
@@ -549,11 +555,14 @@ async fn backtest_endpoint(
                         // Fetch prices starting from before OOS period to allow warmup
                         let fetch_start = oos_start - warmup_duration;
                         let oos_prices = get_prices_for_symbol(
+                            &pool,
                             &spec.symbol,
                             &spec.resolution,
                             Some(fetch_start),
                             Some(max_available_datetime),
-                        );
+                        )
+                        .await
+                        .map_err(|e| ApiError::InternalServerError)?;
 
                         info!(
                             "Walk-forward MCPT: fetching {} warmup bars (from {} to {}, OOS starts at {})",
@@ -657,6 +666,6 @@ async fn backtest_endpoint(
     }))
 }
 
-pub fn backtest_router() -> Router {
+pub fn backtest_router() -> Router<Pool> {
     Router::new().route("/backtest", post(backtest_endpoint))
 }
