@@ -18,3 +18,4 @@ reqwest = { version = "0.13.1", features = ["json"] }
 serde_json = "1.0.148"
 statrs = "0.18.0"
 rand = "0.8.5"
+async-stripe = { version = "0.40", default-features = false, features = ["runtime-tokio-hyper-rustls"] }

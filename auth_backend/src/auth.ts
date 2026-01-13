@@ -27,6 +27,21 @@ export const auth = betterAuth({
         defaultValue: "free",
         required: true,
       },
+      stripeCustomerId: {
+        type: "string",
+        required: false,
+        fieldName: "stripe_customer_id",
+      },
+      stripeSubscriptionId: {
+        type: "string",
+        required: false,
+        fieldName: "stripe_subscription_id",
+      },
+      stripeSubscriptionStatus: {
+        type: "string",
+        required: false,
+        fieldName: "stripe_subscription_status",
+      },
     },
   },
 })

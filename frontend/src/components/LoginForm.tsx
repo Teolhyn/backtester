@@ -20,8 +20,10 @@ export default function LoginForm() {
       });
       console.log("Login result:", result);
 
-      // Redirect to app on success
-      window.location.href = "/app";
+      // Check for redirect parameter, otherwise go to /app
+      const params = new URLSearchParams(window.location.search);
+      const redirectTo = params.get('redirect') || '/app';
+      window.location.href = redirectTo;
     } catch (err) {
       console.error("Login error:", err);
       setError(err instanceof Error ? err.message : "Login failed");
@@ -35,8 +37,8 @@ export default function LoginForm() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex items-center justify-center gap-3 mb-12">
-          <div className="w-10 h-10 bg-emerald-400 rounded"></div>
-          <span className="text-2xl font-semibold text-white">Atlas</span>
+          <div className="w-7 h-7 bg-emerald-400 rounded"></div>
+          <span className="-ml-8 mt-0.5 text-2xl font-semibold text-white font-gloria tracking-tighter">B    acktester</span>
         </div>
 
         {/* Login Card */}

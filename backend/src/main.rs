@@ -4,19 +4,28 @@ use atlas::api::daterange::daterange_router;
 use atlas::api::resolutions::resolutions_router;
 use atlas::api::symbols::symbols_router;
 use atlas::api::test_auth::test_auth_router;
-use axum::{http::{header, Method}, Router};
+use axum::{
+    Router,
+    http::{Method, header},
+};
 use log::info;
 use tower_http::cors::CorsLayer;
 
 fn init_router() -> Router {
     let cors = CorsLayer::new()
-        .allow_origin("http://localhost:4321".parse::<axum::http::HeaderValue>().unwrap())
-        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE, Method::OPTIONS])
-        .allow_headers([
-            header::CONTENT_TYPE,
-            header::COOKIE,
-            header::AUTHORIZATION,
+        .allow_origin(
+            "http://localhost:4321"
+                .parse::<axum::http::HeaderValue>()
+                .unwrap(),
+        )
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::DELETE,
+            Method::OPTIONS,
         ])
+        .allow_headers([header::CONTENT_TYPE, header::COOKIE, header::AUTHORIZATION])
         .allow_credentials(true);
 
     Router::new()

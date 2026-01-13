@@ -4,6 +4,7 @@ import type { ConditionChain } from "./ConditionBuilder";
 import ConditionBuilder from "./ConditionBuilder";
 import AnalysisCard from "./AnalysisCard";
 import { convertToStrategySpec } from "../utils/strategyConverter";
+import { Header } from "./Header";
 
 export default function StrategyBuilder() {
   const [entryChain, setEntryChain] = useState<ConditionChain | null>(null);
@@ -206,14 +207,7 @@ export default function StrategyBuilder() {
     <div className="min-h-screen bg-slate-950 p-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <div className="mb-12">
-          <a href="/" className="flex items-center gap-3 group">
-            <div className="w-7 h-7 bg-emerald-400 rounded"></div>
-            <span className="-ml-8 mt-0.5 text-2xl font-semibold text-white font-gloria tracking-tighter">
-              B    acktester
-            </span>
-          </a>
-        </div>
+        <Header />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Left Column: Configuration */}

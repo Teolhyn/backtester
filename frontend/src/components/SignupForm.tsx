@@ -34,8 +34,8 @@ export default function SignupForm() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex items-center justify-center gap-3 mb-12">
-          <div className="w-10 h-10 bg-emerald-400 rounded"></div>
-          <span className="text-2xl font-semibold text-white">Atlas</span>
+          <div className="w-7 h-7 bg-emerald-400 rounded"></div>
+          <span className="-ml-8 mt-0.5 text-2xl font-semibold text-white font-gloria tracking-tighter">B    acktester</span>
         </div>
 
         {/* Signup Card */}

@@ -14,8 +14,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return next();
   }
 
-  // For /app route, check authentication
-  if (context.url.pathname === "/app") {
+  // Protected routes that require authentication
+  const protectedRoutes = ["/app", "/subscription"];
+
+  if (protectedRoutes.includes(context.url.pathname)) {
     try {
       const response = await fetch("http://localhost:3000/api/auth/get-session", {
         headers: {
@@ -40,9 +42,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
       console.error("Auth check failed:", error);
     }
 
-    // Not authenticated - redirect to login
+    // Not authenticated - redirect to login with return path
     console.log("Redirecting to /login - no valid session");
-    return context.redirect("/login");
+    const redirectUrl = `/login?redirect=${encodeURIComponent(context.url.pathname)}`;
+    return context.redirect(redirectUrl);
   }
 
   return next();
