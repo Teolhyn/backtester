@@ -16,11 +16,13 @@ pub async fn proxy_auth(req: Request) -> Result<Response, StatusCode> {
     let method = req.method().clone();
     let headers = req.headers().clone();
 
-    let body = axum::body::to_bytes(req.into_body(), usize::MAX)
+    // Limit body to 1MB for auth requests (should be small - just credentials/tokens)
+    const MAX_AUTH_BODY_SIZE: usize = 1024 * 1024; // 1 MB
+    let body = axum::body::to_bytes(req.into_body(), MAX_AUTH_BODY_SIZE)
         .await
         .map_err(|e| {
             log::error!("Failed to read request body: {:?}", e);
-            StatusCode::INTERNAL_SERVER_ERROR
+            StatusCode::PAYLOAD_TOO_LARGE
         })?;
 
     let client = reqwest::Client::new();

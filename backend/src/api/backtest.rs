@@ -11,7 +11,7 @@ use crate::expr::{EvalCtx, Expr, ExprPool, ExprRef, Value};
 use crate::indicators::{IndicatorId, IndicatorStore};
 use crate::models::Price;
 
-use axum::{Json, Router, routing::post, extract::State};
+use axum::{Json, Router, extract::State, routing::post};
 use chrono::{Duration, NaiveDate, NaiveDateTime};
 use deadpool_diesel::postgres::Pool;
 use serde::{Deserialize, Serialize};
@@ -498,9 +498,15 @@ async fn backtest_endpoint(
             .ok()
             .map(|d| d.and_hms_opt(23, 59, 59).unwrap())
     });
-    let prices = get_prices_for_symbol(&pool, &spec.symbol, &spec.resolution, start_date, end_date_naive)
-        .await
-        .map_err(|e| ApiError::InternalServerError)?;
+    let prices = get_prices_for_symbol(
+        &pool,
+        &spec.symbol,
+        &spec.resolution,
+        start_date,
+        end_date_naive,
+    )
+    .await
+    .map_err(|e| ApiError::InternalServerError)?;
 
     let (result, performance) = backtest(&spec, &prices)?;
 
@@ -515,7 +521,8 @@ async fn backtest_endpoint(
         // Get the maximum available date for this symbol/resolution
         if let Some(date_range) = get_date_range(&pool, &spec.symbol, &spec.resolution)
             .await
-            .map_err(|e| ApiError::InternalServerError)? {
+            .map_err(|e| ApiError::InternalServerError)?
+        {
             if let Ok(max_available_date) = NaiveDate::parse_from_str(&date_range.max, "%Y-%m-%d") {
                 let max_available_datetime = max_available_date.and_hms_opt(23, 59, 59).unwrap();
 
