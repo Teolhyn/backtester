@@ -1,6 +1,6 @@
 use log::info;
+use rand::rng;
 use rand::seq::SliceRandom;
-use rand::thread_rng;
 use statrs::statistics::Statistics;
 use std::collections::HashMap;
 use std::time::Instant;
@@ -196,7 +196,7 @@ fn backtest(
     };
 
     for p in prices.iter().skip(1) {
-        if account_size < spec.entry_size {
+        if account_size < 0. {
             break;
         }
 
@@ -304,7 +304,7 @@ fn get_permutation(prices: &[Price]) -> Vec<Price> {
         }
     }
 
-    let mut rng = thread_rng();
+    let mut rng = rng();
     returns.shuffle(&mut rng);
 
     let mut current_price = prices[0].close.unwrap();
@@ -416,7 +416,9 @@ fn walkforward_monte_carlo_permutation_test(
 
     // Check if performance metrics are valid (not NaN or Infinity)
     if !oos_performance.profit_factor.is_finite() || !oos_performance.sharpe_ratio.is_finite() {
-        info!("Walk-forward MCPT skipped: invalid performance metrics (no losing or winning trades)");
+        info!(
+            "Walk-forward MCPT skipped: invalid performance metrics (no losing or winning trades)"
+        );
         return Ok(None);
     }
 
@@ -460,16 +462,14 @@ fn parameter_sensitivity_test(
                     _ => unreachable!(),
                 }
 
-                backtest(&test_spec, prices)
-                    .ok()
-                    .and_then(|(_, perf)| {
-                        // Only include results with valid (finite) profit factors
-                        if perf.profit_factor.is_finite() {
-                            Some((test_window, perf.profit_factor))
-                        } else {
-                            None
-                        }
-                    })
+                backtest(&test_spec, prices).ok().and_then(|(_, perf)| {
+                    // Only include results with valid (finite) profit factors
+                    if perf.profit_factor.is_finite() {
+                        Some((test_window, perf.profit_factor))
+                    } else {
+                        None
+                    }
+                })
             })
             .collect();
 
@@ -507,105 +507,130 @@ async fn backtest_endpoint(
     let parameter_sensitivity = parameter_sensitivity_test(&prices, &spec);
 
     // Validate walk-forward MCPT availability
-    let walk_forward_data =
-        if let Some(end_dt) = end_date_naive {
-            // Get the maximum available date for this symbol/resolution
-            if let Some(date_range) = get_date_range(&spec.symbol, &spec.resolution) {
-                if let Ok(max_available_date) = NaiveDate::parse_from_str(&date_range.max, "%Y-%m-%d") {
-                    let max_available_datetime = max_available_date.and_hms_opt(23, 59, 59).unwrap();
+    let walk_forward_data = if let Some(end_dt) = end_date_naive {
+        // Get the maximum available date for this symbol/resolution
+        if let Some(date_range) = get_date_range(&spec.symbol, &spec.resolution) {
+            if let Ok(max_available_date) = NaiveDate::parse_from_str(&date_range.max, "%Y-%m-%d") {
+                let max_available_datetime = max_available_date.and_hms_opt(23, 59, 59).unwrap();
 
-                    // Validate if there's enough OOS data (require 100 bars minimum)
-                    match validate_walkforward_data(
-                        end_dt,
-                        max_available_datetime,
-                        &spec.resolution,
-                        100,
-                    ) {
-                        Ok(_) => {
-                            // Validation passed - fetch OOS prices and run walk-forward MCPT
-                            // We need to fetch warmup bars before the OOS period to allow indicators to initialize
-                            let max_window = get_max_indicator_window(&spec);
+                // Validate if there's enough OOS data (require 100 bars minimum)
+                match validate_walkforward_data(
+                    end_dt,
+                    max_available_datetime,
+                    &spec.resolution,
+                    100,
+                ) {
+                    Ok(_) => {
+                        // Validation passed - fetch OOS prices and run walk-forward MCPT
+                        // We need to fetch warmup bars before the OOS period to allow indicators to initialize
+                        let max_window = get_max_indicator_window(&spec);
 
-                            // Calculate warmup period based on resolution
-                            let bar_duration = match spec.resolution.as_str() {
-                                "1d" => Duration::days(1),
-                                "1w" => Duration::weeks(1),
-                                "1mo" => Duration::days(30),
-                                "1h" | "60m" => Duration::hours(1),
-                                "30m" => Duration::minutes(30),
-                                "15m" => Duration::minutes(15),
-                                "5m" => Duration::minutes(5),
-                                "2m" => Duration::minutes(2),
-                                "1m" => Duration::minutes(1),
-                                _ => Duration::days(1), // Default fallback
-                            };
+                        // Calculate warmup period based on resolution
+                        let bar_duration = match spec.resolution.as_str() {
+                            "1d" => Duration::days(1),
+                            "1w" => Duration::weeks(1),
+                            "1mo" => Duration::days(30),
+                            "1h" | "60m" => Duration::hours(1),
+                            "30m" => Duration::minutes(30),
+                            "15m" => Duration::minutes(15),
+                            "5m" => Duration::minutes(5),
+                            "2m" => Duration::minutes(2),
+                            "1m" => Duration::minutes(1),
+                            _ => Duration::days(1), // Default fallback
+                        };
 
-                            let warmup_duration = bar_duration
-                                .checked_mul((max_window + 10) as i32) // +10 extra bars for safety
-                                .unwrap_or(Duration::days(1));
+                        let warmup_duration = bar_duration
+                            .checked_mul((max_window + 10) as i32) // +10 extra bars for safety
+                            .unwrap_or(Duration::days(1));
 
-                            // OOS starts at 00:00:00 the day after end_date (which is at 23:59:59)
-                            let oos_start = end_dt + Duration::seconds(1);
+                        // OOS starts at 00:00:00 the day after end_date (which is at 23:59:59)
+                        let oos_start = end_dt + Duration::seconds(1);
 
-                            // Fetch prices starting from before OOS period to allow warmup
-                            let fetch_start = oos_start - warmup_duration;
-                            let oos_prices = get_prices_for_symbol(
-                                &spec.symbol,
-                                &spec.resolution,
-                                Some(fetch_start),
-                                Some(max_available_datetime),
-                            );
+                        // Fetch prices starting from before OOS period to allow warmup
+                        let fetch_start = oos_start - warmup_duration;
+                        let oos_prices = get_prices_for_symbol(
+                            &spec.symbol,
+                            &spec.resolution,
+                            Some(fetch_start),
+                            Some(max_available_datetime),
+                        );
 
-                            info!(
-                                "Walk-forward MCPT: fetching {} warmup bars (from {} to {}, OOS starts at {})",
-                                max_window,
-                                fetch_start.format("%Y-%m-%d %H:%M"),
-                                max_available_datetime.format("%Y-%m-%d %H:%M"),
-                                oos_start.format("%Y-%m-%d %H:%M")
-                            );
+                        info!(
+                            "Walk-forward MCPT: fetching {} warmup bars (from {} to {}, OOS starts at {})",
+                            max_window,
+                            fetch_start.format("%Y-%m-%d %H:%M"),
+                            max_available_datetime.format("%Y-%m-%d %H:%M"),
+                            oos_start.format("%Y-%m-%d %H:%M")
+                        );
 
-                            if oos_prices.is_empty() {
-                                info!("Walk-forward MCPT skipped: no OOS prices found");
-                                (None, None, Some("No out-of-sample prices available".to_string()))
-                            } else {
-                                match walkforward_monte_carlo_permutation_test(1000, &oos_prices, &spec) {
-                                    Ok(Some((p_value, oos_result, oos_perf))) => {
-                                        info!("Walk-forward MCPT p-value: {:.4}", p_value);
-                                        (Some(p_value), Some((oos_result, oos_perf)), None)
-                                    }
-                                    Ok(None) => {
-                                        info!("Walk-forward MCPT skipped: no trades in OOS period");
-                                        (None, None, Some("No trades occurred in out-of-sample period".to_string()))
-                                    }
-                                    Err(e) => {
-                                        info!("Walk-forward MCPT failed: {:?}", e);
-                                        (None, None, Some("Walk-forward MCPT computation failed".to_string()))
-                                    }
+                        if oos_prices.is_empty() {
+                            info!("Walk-forward MCPT skipped: no OOS prices found");
+                            (
+                                None,
+                                None,
+                                Some("No out-of-sample prices available".to_string()),
+                            )
+                        } else {
+                            match walkforward_monte_carlo_permutation_test(1000, &oos_prices, &spec)
+                            {
+                                Ok(Some((p_value, oos_result, oos_perf))) => {
+                                    info!("Walk-forward MCPT p-value: {:.4}", p_value);
+                                    (Some(p_value), Some((oos_result, oos_perf)), None)
+                                }
+                                Ok(None) => {
+                                    info!("Walk-forward MCPT skipped: no trades in OOS period");
+                                    (
+                                        None,
+                                        None,
+                                        Some(
+                                            "No trades occurred in out-of-sample period"
+                                                .to_string(),
+                                        ),
+                                    )
+                                }
+                                Err(e) => {
+                                    info!("Walk-forward MCPT failed: {:?}", e);
+                                    (
+                                        None,
+                                        None,
+                                        Some("Walk-forward MCPT computation failed".to_string()),
+                                    )
                                 }
                             }
                         }
-                        Err(reason) => {
-                            info!("Walk-forward MCPT unavailable: {}", reason);
-                            (None, None, Some(reason))
-                        }
                     }
-                } else {
-                    (None, None, Some("Could not parse maximum available date".to_string()))
+                    Err(reason) => {
+                        info!("Walk-forward MCPT unavailable: {}", reason);
+                        (None, None, Some(reason))
+                    }
                 }
             } else {
-                (None, None, Some("Could not fetch date range for symbol/resolution".to_string()))
+                (
+                    None,
+                    None,
+                    Some("Could not parse maximum available date".to_string()),
+                )
             }
         } else {
-            (None, None, Some("No end date specified".to_string()))
-        };
+            (
+                None,
+                None,
+                Some("Could not fetch date range for symbol/resolution".to_string()),
+            )
+        }
+    } else {
+        (None, None, Some("No end date specified".to_string()))
+    };
 
     // Destructure walk-forward data
-    let (walk_forward_mcpt, walk_forward_oos_data, walk_forward_mcpt_unavailable_reason) = walk_forward_data;
-    let (walk_forward_result, walk_forward_performance) = if let Some((res, perf)) = walk_forward_oos_data {
-        (Some(res), Some(perf))
-    } else {
-        (None, None)
-    };
+    let (walk_forward_mcpt, walk_forward_oos_data, walk_forward_mcpt_unavailable_reason) =
+        walk_forward_data;
+    let (walk_forward_result, walk_forward_performance) =
+        if let Some((res, perf)) = walk_forward_oos_data {
+            (Some(res), Some(perf))
+        } else {
+            (None, None)
+        };
 
     let analysis = StrategyAnalysis {
         performance,

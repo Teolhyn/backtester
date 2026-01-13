@@ -1,13 +1,13 @@
-use atlas::api::auth_proxy::auth_proxy_router;
-use atlas::api::backtest::backtest_router;
-use atlas::api::daterange::daterange_router;
-use atlas::api::resolutions::resolutions_router;
-use atlas::api::symbols::symbols_router;
-use atlas::api::test_auth::test_auth_router;
 use axum::{
     Router,
     http::{Method, header},
 };
+use backtester::api::auth_proxy::auth_proxy_router;
+use backtester::api::backtest::backtest_router;
+use backtester::api::daterange::daterange_router;
+use backtester::api::resolutions::resolutions_router;
+use backtester::api::symbols::symbols_router;
+use backtester::api::test_auth::test_auth_router;
 use log::info;
 use tower_http::cors::CorsLayer;
 
