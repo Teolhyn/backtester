@@ -1,10 +1,18 @@
-import { useState, useEffect } from "react";
-import type { BacktestResponse, Direction } from "../types/strategy";
+import { useState, useEffect, useRef } from "react";
+import type { BacktestResponse, Direction, PriceData, ChartIndicator, IndicatorData } from "../types/strategy";
 import type { ConditionChain } from "./ConditionBuilder";
 import ConditionBuilder from "./ConditionBuilder";
 import AnalysisCard from "./AnalysisCard";
+import PriceChart from "./PriceChart";
 import { convertToStrategySpec } from "../utils/strategyConverter";
 import { Header } from "./Header";
+
+const INDICATOR_COLORS: Record<string, string[]> = {
+  sma: ["#f59e0b", "#10b981", "#3b82f6", "#8b5cf6"],
+  ema: ["#ef4444", "#ec4899", "#06b6d4", "#84cc16"],
+  vwma: ["#6366f1", "#14b8a6"],
+  rsi: ["#f97316"],
+};
 
 export default function StrategyBuilder() {
   const [entryChain, setEntryChain] = useState<ConditionChain | null>(null);
@@ -24,6 +32,17 @@ export default function StrategyBuilder() {
   const [leverage, setLeverage] = useState<number>(1);
   const [feePercentage, setFeePercentage] = useState<number>(0);
   const [direction, setDirection] = useState<Direction>("Long");
+  const [walkForwardEnabled, setWalkForwardEnabled] = useState<boolean>(false);
+
+  // Chart state
+  const [priceData, setPriceData] = useState<PriceData[] | null>(null);
+  const [chartLoading, setChartLoading] = useState<boolean>(false);
+  const [chartIndicators, setChartIndicators] = useState<ChartIndicator[]>([
+    { type: "sma", param: 20, color: "#f59e0b", visible: true },
+    { type: "sma", param: 50, color: "#10b981", visible: true },
+  ]);
+  const [indicatorData, setIndicatorData] = useState<IndicatorData | null>(null);
+  const fetchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     fetchSymbols();
@@ -80,7 +99,13 @@ export default function StrategyBuilder() {
         const data = await response.json();
         setDateRange(data);
         setStartDate(data.min);
-        setEndDate(data.max);
+
+        // Calculate 80% point for reasonable in-sample default (leaving 20% for out-of-sample)
+        const minDate = new Date(data.min);
+        const maxDate = new Date(data.max);
+        const totalRange = maxDate.getTime() - minDate.getTime();
+        const defaultEnd = new Date(minDate.getTime() + totalRange * 0.8);
+        setEndDate(defaultEnd.toISOString().split('T')[0]);
       }
     } catch (err) {
       console.error("Failed to fetch date range:", err);
@@ -153,6 +178,82 @@ export default function StrategyBuilder() {
     }
 
     return null;
+  };
+
+  // Fetch price data for chart (debounced)
+  const fetchPriceData = async () => {
+    if (!selectedSymbol || !selectedResolution || !startDate || !endDate) {
+      setPriceData(null);
+      setIndicatorData(null);
+      return;
+    }
+
+    setChartLoading(true);
+    try {
+      const indicatorParam = chartIndicators
+        .map((ind) => `${ind.type}:${ind.param}`)
+        .join(",");
+
+      const url = `http://localhost:3000/prices?symbol=${selectedSymbol}&resolution=${selectedResolution}&start_date=${startDate}&end_date=${endDate}&indicators=${indicatorParam}`;
+
+      const response = await fetch(url);
+      if (response.ok) {
+        const data = await response.json();
+        setPriceData(data.prices);
+        setIndicatorData(data.indicators || null);
+      }
+    } catch (err) {
+      console.error("Failed to fetch price data:", err);
+    } finally {
+      setChartLoading(false);
+    }
+  };
+
+  // Trigger price data fetch with debounce when dependencies change
+  useEffect(() => {
+    if (fetchTimeoutRef.current) {
+      clearTimeout(fetchTimeoutRef.current);
+    }
+
+    fetchTimeoutRef.current = setTimeout(() => {
+      fetchPriceData();
+    }, 300);
+
+    return () => {
+      if (fetchTimeoutRef.current) {
+        clearTimeout(fetchTimeoutRef.current);
+      }
+    };
+  }, [selectedSymbol, selectedResolution, startDate, endDate, chartIndicators]);
+
+  // Chart indicator handlers
+  const handleIndicatorToggle = (indicator: ChartIndicator) => {
+    setChartIndicators((prev) =>
+      prev.map((ind) =>
+        ind.type === indicator.type && ind.param === indicator.param
+          ? { ...ind, visible: !ind.visible }
+          : ind
+      )
+    );
+  };
+
+  const handleIndicatorAdd = (type: string, param: number) => {
+    const colors = INDICATOR_COLORS[type] || ["#ffffff"];
+    const existingCount = chartIndicators.filter((i) => i.type === type).length;
+    const color = colors[existingCount % colors.length];
+
+    setChartIndicators((prev) => [
+      ...prev,
+      { type: type as ChartIndicator["type"], param, color, visible: true },
+    ]);
+  };
+
+  const handleIndicatorRemove = (indicator: ChartIndicator) => {
+    setChartIndicators((prev) =>
+      prev.filter(
+        (ind) => !(ind.type === indicator.type && ind.param === indicator.param)
+      )
+    );
   };
 
   const handleBacktest = async () => {
@@ -323,7 +424,36 @@ export default function StrategyBuilder() {
                         />
                       </div>
                     </div>
-                    {(() => {
+                    {/* Walk-Forward Testing Toggle */}
+                    <div className="mt-1">
+                      <label className="flex items-start gap-3 cursor-pointer group">
+                        <input
+                          type="checkbox"
+                          checked={walkForwardEnabled}
+                          onChange={(e) => setWalkForwardEnabled(e.target.checked)}
+                          className="mt-1 w-5 h-5 rounded border-slate-700 bg-slate-900/60
+                            text-emerald-500 focus:ring-2 focus:ring-emerald-500/50
+                            focus:ring-offset-0 cursor-pointer accent-emerald-500"
+                        />
+                        <div className="flex-1">
+                          <span className="text-sm font-medium text-slate-300 group-hover:text-white transition-colors">
+                            Enable Walk-Forward Testing
+                          </span>
+                          <p className="text-xs text-slate-400 font-light mt-1.5 leading-relaxed">
+                            Tests your strategy on unseen data after the end date to validate real-world performance.
+                          </p>
+                          <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                            <strong className="text-slate-400">Recommended workflow:</strong> First optimize your
+                            strategy with this disabled to find good parameters on in-sample data. Then enable it to
+                            test if performance holds on out-of-sample data. This helps detect overfitting and
+                            selection bias that can occur when optimizing on historical data.
+                          </p>
+                        </div>
+                      </label>
+                    </div>
+
+                    {/* Walk-Forward Warning (only shown when enabled) */}
+                    {walkForwardEnabled && (() => {
                       const walkForwardWarning = checkWalkForwardAvailability(
                         endDate,
                         dateRange.max,
@@ -460,6 +590,17 @@ export default function StrategyBuilder() {
                 </div>
               </div>
             </div>
+
+            {/* Price Chart */}
+            <PriceChart
+              priceData={priceData}
+              indicators={chartIndicators}
+              indicatorData={indicatorData}
+              loading={chartLoading}
+              onIndicatorToggle={handleIndicatorToggle}
+              onIndicatorAdd={handleIndicatorAdd}
+              onIndicatorRemove={handleIndicatorRemove}
+            />
 
             {/* Condition Builders */}
             <ConditionBuilder
@@ -637,8 +778,8 @@ export default function StrategyBuilder() {
                     </div>
                   )}
 
-                  {/* Walk-Forward Trades */}
-                  {response.walk_forward_result && Object.keys(response.walk_forward_result.trades).length > 0 && (
+                  {/* Walk-Forward Trades (only shown when walk-forward testing is enabled) */}
+                  {walkForwardEnabled && response.walk_forward_result && Object.keys(response.walk_forward_result.trades).length > 0 && (
                     <>
                       <h3 className="text-lg font-semibold text-white mb-4 tracking-tight mt-8">
                         Walk-Forward Trades

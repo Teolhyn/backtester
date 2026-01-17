@@ -3,6 +3,7 @@ use axum::http::{Method, header};
 use backtester::api::auth_proxy::auth_proxy_router;
 use backtester::api::backtest::backtest_router;
 use backtester::api::daterange::daterange_router;
+use backtester::api::prices::prices_router;
 use backtester::api::resolutions::resolutions_router;
 use backtester::api::symbols::symbols_router;
 use backtester::api::test_auth::test_auth_router;
@@ -52,6 +53,7 @@ fn init_router(pool: Pool) -> Router {
         .merge(symbols_router())
         .merge(resolutions_router())
         .merge(daterange_router())
+        .merge(prices_router())
         .with_state(pool);
 
     Router::new()

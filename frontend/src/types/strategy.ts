@@ -66,3 +66,32 @@ export interface BacktestResponse {
   walk_forward_result: BacktestResult | null;
   analysis: StrategyAnalysis;
 }
+
+// Price chart types
+export interface PriceData {
+  datetime: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+export interface ChartIndicator {
+  type: 'sma' | 'ema' | 'vwma' | 'rsi';
+  param: number;
+  color: string;
+  visible: boolean;
+}
+
+export interface IndicatorData {
+  sma?: Record<number, (number | null)[]>;
+  ema?: Record<number, (number | null)[]>;
+  vwma?: Record<number, (number | null)[]>;
+  rsi?: Record<number, (number | null)[]>;
+}
+
+export interface PricesResponse {
+  prices: PriceData[];
+  indicators?: IndicatorData;
+}
