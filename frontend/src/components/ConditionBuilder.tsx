@@ -10,9 +10,10 @@ export interface SimpleCondition {
 }
 
 export interface Value {
-  type: "price" | "const" | "sma" | "ema" | "vwma";
+  type: "price" | "const" | "sma" | "ema" | "vwma" | "rsi";
   value?: number;
   window?: number;
+  lookback?: number;
 }
 
 export interface ConditionChain {
@@ -197,6 +198,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
                   e.target.value === "sma" || e.target.value === "ema" || e.target.value === "vwma"
                     ? 20
                     : undefined,
+                lookback: e.target.value === "rsi" ? 14 : undefined,
                 value: e.target.value === "const" ? 100 : undefined,
               })
             }
@@ -210,6 +212,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
             <option value="sma" className="bg-slate-900 text-white py-2">SMA</option>
             <option value="ema" className="bg-slate-900 text-white py-2">EMA</option>
             <option value="vwma" className="bg-slate-900 text-white py-2">VWMA</option>
+            <option value="rsi" className="bg-slate-900 text-white py-2">RSI</option>
           </select>
           <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
             <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -236,6 +239,18 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
             placeholder="Value"
             value={value.value || 0}
             onChange={(e) => updateValue(side, { value: parseFloat(e.target.value) || 0 })}
+            className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+              focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+              text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
+          />
+        )}
+
+        {value.type === "rsi" && (
+          <input
+            type="number"
+            placeholder="Lookback"
+            value={value.lookback || 14}
+            onChange={(e) => updateValue(side, { lookback: parseInt(e.target.value) || 14 })}
             className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
               focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
               text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
@@ -364,6 +379,7 @@ function formatChain(chain: ConditionChain): string {
     if (v.type === "sma") return `SMA(${v.window})`;
     if (v.type === "ema") return `EMA(${v.window})`;
     if (v.type === "vwma") return `VWMA(${v.window})`;
+    if (v.type === "rsi") return `RSI(${v.lookback})`;
     return "?";
   };
 
