@@ -39,6 +39,8 @@ export function convertToStrategySpec(
       expressions.push({ type: "Value", kind: "EMA", window: value.window || 20 });
     } else if (value.type === "vwma") {
       expressions.push({ type: "Value", kind: "VWMA", window: value.window || 20 });
+    } else if (value.type === "rsi") {
+      expressions.push({ type: "Value", kind: "RSI", lookback: value.lookback || 14 });
     }
 
     indexMap.set(key, index);

@@ -9,6 +9,7 @@ pub enum IndicatorId {
     SMA { window: usize },
     EMA { window: usize },
     VWMA { window: usize },
+    RSI { lookback: usize },
 }
 
 #[derive(Debug, Clone)]
@@ -110,10 +111,78 @@ impl Vwma {
 }
 
 #[derive(Debug, Clone)]
+pub struct Rsi {
+    lookback: usize,
+    prev_price: Option<f64>,
+    avg_gain: Option<f64>,
+    avg_loss: Option<f64>,
+    changes: VecDeque<f64>,
+}
+
+impl Rsi {
+    pub fn new(lookback: usize) -> Self {
+        Self {
+            lookback,
+            prev_price: None,
+            avg_gain: None,
+            avg_loss: None,
+            changes: VecDeque::new(),
+        }
+    }
+
+    pub fn update(&mut self, price: f64) {
+        if let Some(prev) = self.prev_price {
+            let change = price - prev;
+
+            if self.avg_gain.is_none() {
+                self.changes.push_back(change);
+
+                if self.changes.len() == self.lookback {
+                    let (gains, losses) = self.changes.iter().fold((0.0, 0.0), |(g, l), &c| {
+                        if c > 0.0 {
+                            (g + c, l)
+                        } else {
+                            (g, l + c.abs())
+                        }
+                    });
+                    self.avg_gain = Some(gains / self.lookback as f64);
+                    self.avg_loss = Some(losses / self.lookback as f64);
+                    self.changes.clear();
+                }
+            } else {
+                let gain = if change > 0.0 { change } else { 0.0 };
+                let loss = if change < 0.0 { change.abs() } else { 0.0 };
+
+                let n = self.lookback as f64;
+                self.avg_gain = Some((self.avg_gain.unwrap() * (n - 1.0) + gain) / n);
+                self.avg_loss = Some((self.avg_loss.unwrap() * (n - 1.0) + loss) / n);
+            }
+        }
+
+        self.prev_price = Some(price);
+    }
+
+    pub fn value(&self) -> Option<f64> {
+        match (self.avg_gain, self.avg_loss) {
+            (Some(avg_gain), Some(avg_loss)) => {
+                if avg_loss == 0.0 {
+                    Some(100.0)
+                } else {
+                    let rs = avg_gain / avg_loss;
+                    Some(100.0 - (100.0 / (1.0 + rs)))
+                }
+            }
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct IndicatorStore {
     smas: HashMap<IndicatorId, Sma>,
     emas: HashMap<IndicatorId, Ema>,
     vwmas: HashMap<IndicatorId, Vwma>,
+    rsis: HashMap<IndicatorId, Rsi>,
 }
 
 impl IndicatorStore {
@@ -121,6 +190,7 @@ impl IndicatorStore {
         let mut smas = HashMap::new();
         let mut emas = HashMap::new();
         let mut vwmas = HashMap::new();
+        let mut rsis = HashMap::new();
 
         for expr in &pool.0 {
             if let Expr::Value(Value::Indicator(id)) = expr {
@@ -136,11 +206,20 @@ impl IndicatorStore {
                             .entry(id.clone())
                             .or_insert_with(|| Vwma::new(*window));
                     }
+                    IndicatorId::RSI { lookback } => {
+                        rsis.entry(id.clone())
+                            .or_insert_with(|| Rsi::new(*lookback));
+                    }
                 }
             }
         }
 
-        Self { smas, emas, vwmas }
+        Self {
+            smas,
+            emas,
+            vwmas,
+            rsis,
+        }
     }
 
     pub fn update(&mut self, price: f64, volume: i64) {
@@ -153,6 +232,9 @@ impl IndicatorStore {
         for vwma in self.vwmas.values_mut() {
             vwma.update(price, volume as f64);
         }
+        for rsi in self.rsis.values_mut() {
+            rsi.update(price);
+        }
     }
 
     pub fn value(&self, id: &IndicatorId) -> Option<f64> {
@@ -160,6 +242,7 @@ impl IndicatorStore {
             IndicatorId::SMA { .. } => self.smas.get(id).and_then(|s| s.value()),
             IndicatorId::EMA { .. } => self.emas.get(id).and_then(|s| s.value()),
             IndicatorId::VWMA { .. } => self.vwmas.get(id).and_then(|s| s.value()),
+            IndicatorId::RSI { .. } => self.rsis.get(id).and_then(|s| s.value()),
         }
     }
 }

@@ -43,6 +43,9 @@ impl Strategy {
                     ValueSpec::VWMA { window } => {
                         Value::Indicator(IndicatorId::VWMA { window: *window })
                     }
+                    ValueSpec::RSI { lookback } => Value::Indicator(IndicatorId::RSI {
+                        lookback: *lookback,
+                    }),
                 }),
                 ExprSpec::Greater { a, b } => Expr::Greater(ExprRef(*a as u32), ExprRef(*b as u32)),
                 ExprSpec::Less { a, b } => Expr::Less(ExprRef(*a as u32), ExprRef(*b as u32)),
@@ -140,6 +143,7 @@ pub enum ValueSpec {
     SMA { window: usize },
     EMA { window: usize },
     VWMA { window: usize },
+    RSI { lookback: usize },
 }
 
 /// Core performance metrics - always calculated during backtest
@@ -157,7 +161,7 @@ pub struct StrategyAnalysis {
     pub walk_forward_mcpt: Option<f64>,
     pub walk_forward_performance: Option<StrategyPerformance>,
     pub walk_forward_mcpt_unavailable_reason: Option<String>,
-    pub parameter_sensitivity: HashMap<String, Vec<(usize, f64)>>,
+    pub parameter_sensitivity: HashMap<String, Vec<(f64, f64)>>,
 }
 
 fn backtest(
@@ -428,53 +432,99 @@ fn walkforward_monte_carlo_permutation_test(
     Ok(Some((p_value, result, oos_performance)))
 }
 
+enum ParamKind {
+    Window(usize),
+    Lookback(usize),
+    Constant(f64),
+}
+
+impl ParamKind {
+    fn test_values(&self) -> Vec<f64> {
+        match self {
+            ParamKind::Window(v) | ParamKind::Lookback(v) => {
+                (v.saturating_sub(10)..=v + 10)
+                    .step_by(2)
+                    .filter(|&x| x >= 1)
+                    .map(|x| x as f64)
+                    .collect()
+            }
+            ParamKind::Constant(v) => {
+                if v.abs() < 1.0 {
+                    // For small values, use absolute steps
+                    (-5..=5).map(|i| v + i as f64 * 0.1).collect()
+                } else {
+                    // For larger values, use percentage steps (±20% in 10 steps)
+                    (0..=10).map(|i| v * (0.8 + 0.04 * i as f64)).collect()
+                }
+            }
+        }
+    }
+
+    fn original_value(&self) -> f64 {
+        match self {
+            ParamKind::Window(v) | ParamKind::Lookback(v) => *v as f64,
+            ParamKind::Constant(v) => *v,
+        }
+    }
+}
+
 fn parameter_sensitivity_test(
     prices: &[Price],
     spec: &StrategySpec,
-) -> HashMap<String, Vec<(usize, f64)>> {
-    let windows: Vec<_> = spec
+) -> HashMap<String, Vec<(f64, f64)>> {
+    let params: Vec<(usize, &str, ParamKind)> = spec
         .expressions
         .iter()
         .enumerate()
         .filter_map(|(idx, expr)| match expr {
-            ExprSpec::Value(ValueSpec::SMA { window }) => Some((idx, "SMA", *window)),
-            ExprSpec::Value(ValueSpec::EMA { window }) => Some((idx, "EMA", *window)),
-            ExprSpec::Value(ValueSpec::VWMA { window }) => Some((idx, "VWMA", *window)),
+            ExprSpec::Value(ValueSpec::SMA { window }) => {
+                Some((idx, "SMA", ParamKind::Window(*window)))
+            }
+            ExprSpec::Value(ValueSpec::EMA { window }) => {
+                Some((idx, "EMA", ParamKind::Window(*window)))
+            }
+            ExprSpec::Value(ValueSpec::VWMA { window }) => {
+                Some((idx, "VWMA", ParamKind::Window(*window)))
+            }
+            ExprSpec::Value(ValueSpec::RSI { lookback }) => {
+                Some((idx, "RSI", ParamKind::Lookback(*lookback)))
+            }
+            ExprSpec::Value(ValueSpec::Const { value }) => {
+                Some((idx, "Const", ParamKind::Constant(*value)))
+            }
             _ => None,
         })
         .collect();
 
     let mut sensitivity_map = HashMap::new();
 
-    for (idx, indicator_type, original_window) in windows {
-        let range = (original_window.saturating_sub(10)..=original_window + 10).step_by(2);
+    for (idx, name, param) in params {
+        let test_values = param.test_values();
+        let original = param.original_value();
 
-        let results: Vec<(usize, f64)> = range
-            .filter_map(|test_window| {
-                if test_window < 1 {
-                    return None;
-                }
-
+        let results: Vec<(f64, f64)> = test_values
+            .into_iter()
+            .filter_map(|test_val| {
                 let mut test_spec = spec.clone();
+
                 match &mut test_spec.expressions[idx] {
-                    ExprSpec::Value(ValueSpec::SMA { window })
-                    | ExprSpec::Value(ValueSpec::EMA { window })
-                    | ExprSpec::Value(ValueSpec::VWMA { window }) => *window = test_window,
-                    _ => unreachable!(),
+                    ExprSpec::Value(ValueSpec::SMA { window }) => *window = test_val as usize,
+                    ExprSpec::Value(ValueSpec::EMA { window }) => *window = test_val as usize,
+                    ExprSpec::Value(ValueSpec::VWMA { window }) => *window = test_val as usize,
+                    ExprSpec::Value(ValueSpec::RSI { lookback }) => *lookback = test_val as usize,
+                    ExprSpec::Value(ValueSpec::Const { value }) => *value = test_val,
+                    _ => return None,
                 }
 
                 backtest(&test_spec, prices).ok().and_then(|(_, perf)| {
-                    // Only include results with valid (finite) profit factors
-                    if perf.profit_factor.is_finite() {
-                        Some((test_window, perf.profit_factor))
-                    } else {
-                        None
-                    }
+                    perf.profit_factor
+                        .is_finite()
+                        .then_some((test_val, perf.profit_factor))
                 })
             })
             .collect();
 
-        let key = format!("{}_{}", indicator_type, original_window);
+        let key = format!("{}_{}", name, original);
         info!("{} sensitivity: {:?}", key, results);
         sensitivity_map.insert(key, results);
     }
@@ -506,7 +556,7 @@ async fn backtest_endpoint(
         end_date_naive,
     )
     .await
-    .map_err(|e| ApiError::InternalServerError)?;
+    .map_err(|_e| ApiError::InternalServerError)?;
 
     let (result, performance) = backtest(&spec, &prices)?;
 
@@ -521,7 +571,7 @@ async fn backtest_endpoint(
         // Get the maximum available date for this symbol/resolution
         if let Some(date_range) = get_date_range(&pool, &spec.symbol, &spec.resolution)
             .await
-            .map_err(|e| ApiError::InternalServerError)?
+            .map_err(|_e| ApiError::InternalServerError)?
         {
             if let Ok(max_available_date) = NaiveDate::parse_from_str(&date_range.max, "%Y-%m-%d") {
                 let max_available_datetime = max_available_date.and_hms_opt(23, 59, 59).unwrap();
@@ -569,7 +619,7 @@ async fn backtest_endpoint(
                             Some(max_available_datetime),
                         )
                         .await
-                        .map_err(|e| ApiError::InternalServerError)?;
+                        .map_err(|_e| ApiError::InternalServerError)?;
 
                         info!(
                             "Walk-forward MCPT: fetching {} warmup bars (from {} to {}, OOS starts at {})",

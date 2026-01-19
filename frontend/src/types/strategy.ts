@@ -5,10 +5,11 @@ export type ValueSpec =
   | { kind: "Const"; value: number }
   | { kind: "SMA"; window: number }
   | { kind: "EMA"; window: number }
-  | { kind: "VWMA"; window: number };
+  | { kind: "VWMA"; window: number }
+  | { kind: "RSI"; lookback: number };
 
 export type ExprSpec =
-  | { type: "Value"; kind: string; value?: number; window?: number }
+  | { type: "Value"; kind: string; value?: number; window?: number; lookback?: number }
   | { type: "Greater"; a: number; b: number }
   | { type: "Less"; a: number; b: number }
   | { type: "Equals"; a: number; b: number }
@@ -57,11 +58,40 @@ export interface StrategyAnalysis {
   walk_forward_mcpt: number | null;
   walk_forward_performance: StrategyPerformance | null;
   walk_forward_mcpt_unavailable_reason: string | null;
-  parameter_sensitivity: Record<string, Array<[number, number]>>;
+  parameter_sensitivity: Record<string, Array<[number, number]>>; // [param_value, profit_factor]
 }
 
 export interface BacktestResponse {
   result: BacktestResult;
   walk_forward_result: BacktestResult | null;
   analysis: StrategyAnalysis;
+}
+
+// Price chart types
+export interface PriceData {
+  datetime: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+export interface ChartIndicator {
+  type: 'sma' | 'ema' | 'vwma' | 'rsi';
+  param: number;
+  color: string;
+  visible: boolean;
+}
+
+export interface IndicatorData {
+  sma?: Record<number, (number | null)[]>;
+  ema?: Record<number, (number | null)[]>;
+  vwma?: Record<number, (number | null)[]>;
+  rsi?: Record<number, (number | null)[]>;
+}
+
+export interface PricesResponse {
+  prices: PriceData[];
+  indicators?: IndicatorData;
 }

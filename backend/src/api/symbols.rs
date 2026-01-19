@@ -1,12 +1,12 @@
 use crate::api::types::{ApiError, ApiResponse};
 use crate::api::util::get_available_symbols;
-use axum::{Router, routing::get, extract::State};
+use axum::{Router, extract::State, routing::get};
 use deadpool_diesel::postgres::Pool;
 
 async fn get_symbols(State(pool): State<Pool>) -> Result<ApiResponse<Vec<String>>, ApiError> {
     let symbols = get_available_symbols(&pool)
         .await
-        .map_err(|e| ApiError::InternalServerError)?;
+        .map_err(|_e| ApiError::InternalServerError)?;
     Ok(ApiResponse::JsonData(symbols))
 }
 

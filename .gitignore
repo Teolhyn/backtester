@@ -18,7 +18,10 @@ backend/price-utils/.venv
 
 
 # macOS-specific files
-*/.DS_Store
+**/.DS_Store
+.DS_Store
+
+backend/todo.txt
 
 # jetbrains setting folder
 */.idea/
