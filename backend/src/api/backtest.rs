@@ -8,7 +8,7 @@ use std::time::Instant;
 use crate::api::types::{ApiError, ApiResponse};
 use crate::api::util::{get_date_range, get_prices_for_symbol};
 use crate::expr::{EvalCtx, Expr, ExprPool, ExprRef, Value};
-use crate::indicators::{IndicatorId, IndicatorStore};
+use crate::indicators::{ChangeSource, IndicatorId, IndicatorStore};
 use crate::models::Price;
 
 use axum::{Json, Router, extract::State, routing::post};
@@ -44,6 +44,14 @@ impl Strategy {
                         Value::Indicator(IndicatorId::VWMA { window: *window })
                     }
                     ValueSpec::RSI { lookback } => Value::Indicator(IndicatorId::RSI {
+                        lookback: *lookback,
+                    }),
+                    ValueSpec::Change { source, lookback } => Value::Indicator(IndicatorId::Change {
+                        source: source.to_change_source(),
+                        lookback: *lookback,
+                    }),
+                    ValueSpec::ChangePct { source, lookback } => Value::Indicator(IndicatorId::ChangePct {
+                        source: source.to_change_source(),
                         lookback: *lookback,
                     }),
                 }),
@@ -137,6 +145,28 @@ pub enum ExprSpec {
 
 #[derive(Debug, Deserialize, Clone)]
 #[serde(tag = "kind")]
+pub enum ChangeSourceSpec {
+    Price,
+    SMA { window: usize },
+    EMA { window: usize },
+    VWMA { window: usize },
+    RSI { lookback: usize },
+}
+
+impl ChangeSourceSpec {
+    fn to_change_source(&self) -> ChangeSource {
+        match self {
+            ChangeSourceSpec::Price => ChangeSource::Price,
+            ChangeSourceSpec::SMA { window } => ChangeSource::SMA { window: *window },
+            ChangeSourceSpec::EMA { window } => ChangeSource::EMA { window: *window },
+            ChangeSourceSpec::VWMA { window } => ChangeSource::VWMA { window: *window },
+            ChangeSourceSpec::RSI { lookback } => ChangeSource::RSI { lookback: *lookback },
+        }
+    }
+}
+
+#[derive(Debug, Deserialize, Clone)]
+#[serde(tag = "kind")]
 pub enum ValueSpec {
     Price,
     Const { value: f64 },
@@ -144,6 +174,8 @@ pub enum ValueSpec {
     EMA { window: usize },
     VWMA { window: usize },
     RSI { lookback: usize },
+    Change { source: ChangeSourceSpec, lookback: usize },
+    ChangePct { source: ChangeSourceSpec, lookback: usize },
 }
 
 /// Core performance metrics - always calculated during backtest
@@ -391,6 +423,17 @@ fn in_sample_monte_carlo_permutation_test(
     Ok(p_value)
 }
 
+/// Gets the window/lookback from a ChangeSourceSpec
+fn get_source_window(source: &ChangeSourceSpec) -> usize {
+    match source {
+        ChangeSourceSpec::Price => 0,
+        ChangeSourceSpec::SMA { window }
+        | ChangeSourceSpec::EMA { window }
+        | ChangeSourceSpec::VWMA { window } => *window,
+        ChangeSourceSpec::RSI { lookback } => *lookback,
+    }
+}
+
 /// Finds the maximum indicator window size in the strategy spec
 fn get_max_indicator_window(spec: &StrategySpec) -> usize {
     spec.expressions
@@ -399,6 +442,12 @@ fn get_max_indicator_window(spec: &StrategySpec) -> usize {
             ExprSpec::Value(ValueSpec::SMA { window })
             | ExprSpec::Value(ValueSpec::EMA { window })
             | ExprSpec::Value(ValueSpec::VWMA { window }) => Some(*window),
+            ExprSpec::Value(ValueSpec::RSI { lookback }) => Some(*lookback),
+            ExprSpec::Value(ValueSpec::Change { source, lookback })
+            | ExprSpec::Value(ValueSpec::ChangePct { source, lookback }) => {
+                // Need both the source window and the lookback
+                Some(get_source_window(source) + *lookback)
+            }
             _ => None,
         })
         .max()
@@ -489,6 +538,12 @@ fn parameter_sensitivity_test(
             ExprSpec::Value(ValueSpec::RSI { lookback }) => {
                 Some((idx, "RSI", ParamKind::Lookback(*lookback)))
             }
+            ExprSpec::Value(ValueSpec::Change { lookback, .. }) => {
+                Some((idx, "Change", ParamKind::Lookback(*lookback)))
+            }
+            ExprSpec::Value(ValueSpec::ChangePct { lookback, .. }) => {
+                Some((idx, "ChangePct", ParamKind::Lookback(*lookback)))
+            }
             ExprSpec::Value(ValueSpec::Const { value }) => {
                 Some((idx, "Const", ParamKind::Constant(*value)))
             }
@@ -512,6 +567,8 @@ fn parameter_sensitivity_test(
                     ExprSpec::Value(ValueSpec::EMA { window }) => *window = test_val as usize,
                     ExprSpec::Value(ValueSpec::VWMA { window }) => *window = test_val as usize,
                     ExprSpec::Value(ValueSpec::RSI { lookback }) => *lookback = test_val as usize,
+                    ExprSpec::Value(ValueSpec::Change { lookback, .. }) => *lookback = test_val as usize,
+                    ExprSpec::Value(ValueSpec::ChangePct { lookback, .. }) => *lookback = test_val as usize,
                     ExprSpec::Value(ValueSpec::Const { value }) => *value = test_val,
                     _ => return None,
                 }

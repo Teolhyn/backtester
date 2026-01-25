@@ -1,5 +1,5 @@
-import type { ConditionChain, SimpleCondition, Value } from "../components/ConditionBuilder";
-import type { Direction, ExprSpec, StrategySpec } from "../types/strategy";
+import type { ConditionChain, SimpleCondition, SourceValue, Value } from "../components/ConditionBuilder";
+import type { ChangeSourceSpec, Direction, ExprSpec, StrategySpec } from "../types/strategy";
 
 export function convertToStrategySpec(
   symbol: string,
@@ -21,6 +21,21 @@ export function convertToStrategySpec(
   const expressions: ExprSpec[] = [];
   const indexMap = new Map<string, number>();
 
+  const convertSource = (source: SourceValue | undefined): ChangeSourceSpec => {
+    if (!source || source.type === "price") {
+      return { kind: "Price" };
+    } else if (source.type === "sma") {
+      return { kind: "SMA", window: source.window || 20 };
+    } else if (source.type === "ema") {
+      return { kind: "EMA", window: source.window || 20 };
+    } else if (source.type === "vwma") {
+      return { kind: "VWMA", window: source.window || 20 };
+    } else if (source.type === "rsi") {
+      return { kind: "RSI", lookback: source.lookback || 14 };
+    }
+    return { kind: "Price" };
+  };
+
   const addValue = (value: Value): number => {
     const key = JSON.stringify(value);
     if (indexMap.has(key)) {
@@ -41,6 +56,20 @@ export function convertToStrategySpec(
       expressions.push({ type: "Value", kind: "VWMA", window: value.window || 20 });
     } else if (value.type === "rsi") {
       expressions.push({ type: "Value", kind: "RSI", lookback: value.lookback || 14 });
+    } else if (value.type === "change") {
+      expressions.push({
+        type: "Value",
+        kind: "Change",
+        source: convertSource(value.source),
+        lookback: value.lookback || 4,
+      });
+    } else if (value.type === "changepct") {
+      expressions.push({
+        type: "Value",
+        kind: "ChangePct",
+        source: convertSource(value.source),
+        lookback: value.lookback || 4,
+      });
     }
 
     indexMap.set(key, index);

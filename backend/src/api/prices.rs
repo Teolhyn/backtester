@@ -1,7 +1,7 @@
 use crate::api::types::{ApiError, ApiResponse};
 use crate::api::util::get_prices_for_symbol;
 use crate::indicators::{Ema, Rsi, Sma, Vwma};
-use axum::{extract::Query, extract::State, routing::get, Router};
+use axum::{Router, extract::Query, extract::State, routing::get};
 use chrono::NaiveDate;
 use deadpool_diesel::postgres::Pool;
 use serde::{Deserialize, Serialize};
@@ -90,9 +90,15 @@ async fn get_prices(
     });
 
     // Fetch prices from database
-    let prices = get_prices_for_symbol(&pool, &query.symbol, &query.resolution, start_date, end_date)
-        .await
-        .map_err(|_| ApiError::InternalServerError)?;
+    let prices = get_prices_for_symbol(
+        &pool,
+        &query.symbol,
+        &query.resolution,
+        start_date,
+        end_date,
+    )
+    .await
+    .map_err(|_| ApiError::InternalServerError)?;
 
     // Convert to response format
     let price_bars: Vec<PriceBar> = prices
@@ -144,19 +150,19 @@ fn calculate_indicators(prices: &[PriceBar], indicator_str: &str) -> IndicatorDa
         match req {
             IndicatorRequest::Sma(window) => {
                 smas.entry(*window).or_insert_with(|| Sma::new(*window));
-                sma_results.entry(*window).or_insert_with(Vec::new);
+                sma_results.entry(*window).or_default();
             }
             IndicatorRequest::Ema(window) => {
                 emas.entry(*window).or_insert_with(|| Ema::new(*window));
-                ema_results.entry(*window).or_insert_with(Vec::new);
+                ema_results.entry(*window).or_default();
             }
             IndicatorRequest::Vwma(window) => {
                 vwmas.entry(*window).or_insert_with(|| Vwma::new(*window));
-                vwma_results.entry(*window).or_insert_with(Vec::new);
+                vwma_results.entry(*window).or_default();
             }
             IndicatorRequest::Rsi(lookback) => {
                 rsis.entry(*lookback).or_insert_with(|| Rsi::new(*lookback));
-                rsi_results.entry(*lookback).or_insert_with(Vec::new);
+                rsi_results.entry(*lookback).or_default();
             }
         }
     }

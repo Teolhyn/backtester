@@ -9,11 +9,18 @@ export interface SimpleCondition {
   right: Value;
 }
 
+export interface SourceValue {
+  type: "price" | "sma" | "ema" | "vwma" | "rsi";
+  window?: number;
+  lookback?: number;
+}
+
 export interface Value {
-  type: "price" | "const" | "sma" | "ema" | "vwma" | "rsi";
+  type: "price" | "const" | "sma" | "ema" | "vwma" | "rsi" | "change" | "changepct";
   value?: number;
   window?: number;
   lookback?: number;
+  source?: SourceValue;
 }
 
 export interface ConditionChain {
@@ -185,34 +192,60 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
 
   const renderValueInput = (side: "left" | "right") => {
     const value = condition[side];
+    const otherSide = side === "left" ? "right" : "left";
+    const otherValue = condition[otherSide];
+    const otherIsChange = otherValue.type === "change" || otherValue.type === "changepct";
 
     return (
       <div className="space-y-2.5">
         <div className="relative">
           <select
             value={value.type}
-            onChange={(e) =>
-              updateValue(side, {
-                type: e.target.value as Value["type"],
+            onChange={(e) => {
+              const newType = e.target.value as Value["type"];
+              const newValue: Partial<Value> = {
+                type: newType,
                 window:
-                  e.target.value === "sma" || e.target.value === "ema" || e.target.value === "vwma"
+                  newType === "sma" || newType === "ema" || newType === "vwma"
                     ? 20
                     : undefined,
-                lookback: e.target.value === "rsi" ? 14 : undefined,
-                value: e.target.value === "const" ? 100 : undefined,
-              })
-            }
+                lookback: newType === "rsi" || newType === "change" || newType === "changepct" ? 4 : undefined,
+                value: newType === "const" ? 100 : undefined,
+                source: newType === "change" || newType === "changepct"
+                  ? { type: "price" }
+                  : undefined,
+              };
+
+              // If selecting change/changepct, auto-switch other side to const
+              if ((newType === "change" || newType === "changepct") && otherValue.type !== "const") {
+                onChange({
+                  ...condition,
+                  [side]: { ...condition[side], ...newValue },
+                  [otherSide]: { type: "const", value: 5 },
+                });
+              } else {
+                updateValue(side, newValue);
+              }
+            }}
             className="w-full px-4 py-2.5 pr-10 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
               focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
               text-sm font-medium transition-all duration-200 hover:border-slate-600/80
               appearance-none cursor-pointer"
           >
-            <option value="price" className="bg-slate-900 text-white py-2">Price</option>
-            <option value="const" className="bg-slate-900 text-white py-2">Constant</option>
-            <option value="sma" className="bg-slate-900 text-white py-2">SMA</option>
-            <option value="ema" className="bg-slate-900 text-white py-2">EMA</option>
-            <option value="vwma" className="bg-slate-900 text-white py-2">VWMA</option>
-            <option value="rsi" className="bg-slate-900 text-white py-2">RSI</option>
+            {otherIsChange ? (
+              <option value="const" className="bg-slate-900 text-white py-2">Constant</option>
+            ) : (
+              <>
+                <option value="price" className="bg-slate-900 text-white py-2">Price</option>
+                <option value="const" className="bg-slate-900 text-white py-2">Constant</option>
+                <option value="sma" className="bg-slate-900 text-white py-2">SMA</option>
+                <option value="ema" className="bg-slate-900 text-white py-2">EMA</option>
+                <option value="vwma" className="bg-slate-900 text-white py-2">VWMA</option>
+                <option value="rsi" className="bg-slate-900 text-white py-2">RSI</option>
+                <option value="change" className="bg-slate-900 text-white py-2">Change (pts)</option>
+                <option value="changepct" className="bg-slate-900 text-white py-2">Change (%)</option>
+              </>
+            )}
           </select>
           <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
             <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -248,13 +281,93 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
         {value.type === "rsi" && (
           <input
             type="number"
-            placeholder="Lookback"
+            placeholder="Lookback (bars)"
             value={value.lookback || 14}
             onChange={(e) => updateValue(side, { lookback: parseInt(e.target.value) || 14 })}
             className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
               focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
               text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
           />
+        )}
+
+        {(value.type === "change" || value.type === "changepct") && (
+          <>
+            {/* Source selector */}
+            <div className="relative">
+              <select
+                value={value.source?.type || "price"}
+                onChange={(e) => {
+                  const srcType = e.target.value as SourceValue["type"];
+                  updateValue(side, {
+                    source: {
+                      type: srcType,
+                      window: srcType === "sma" || srcType === "ema" || srcType === "vwma" ? 20 : undefined,
+                      lookback: srcType === "rsi" ? 14 : undefined,
+                    },
+                  });
+                }}
+                className="w-full px-4 py-2.5 pr-10 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                  focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                  text-sm font-medium transition-all duration-200 hover:border-slate-600/80
+                  appearance-none cursor-pointer"
+              >
+                <option value="price" className="bg-slate-900 text-white py-2">of Price</option>
+                <option value="sma" className="bg-slate-900 text-white py-2">of SMA</option>
+                <option value="ema" className="bg-slate-900 text-white py-2">of EMA</option>
+                <option value="vwma" className="bg-slate-900 text-white py-2">of VWMA</option>
+                <option value="rsi" className="bg-slate-900 text-white py-2">of RSI</option>
+              </select>
+              <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
+
+            {/* Source window/lookback */}
+            {value.source && (value.source.type === "sma" || value.source.type === "ema" || value.source.type === "vwma") && (
+              <input
+                type="number"
+                placeholder="Source Window"
+                value={value.source.window || 20}
+                onChange={(e) =>
+                  updateValue(side, {
+                    source: { ...value.source!, window: parseInt(e.target.value) || 20 },
+                  })
+                }
+                className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                  focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                  text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
+              />
+            )}
+
+            {value.source?.type === "rsi" && (
+              <input
+                type="number"
+                placeholder="RSI Lookback"
+                value={value.source.lookback || 14}
+                onChange={(e) =>
+                  updateValue(side, {
+                    source: { ...value.source!, lookback: parseInt(e.target.value) || 14 },
+                  })
+                }
+                className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                  focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                  text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
+              />
+            )}
+
+            {/* Lookback for change */}
+            <input
+              type="number"
+              placeholder="Lookback (bars)"
+              value={value.lookback || 4}
+              onChange={(e) => updateValue(side, { lookback: parseInt(e.target.value) || 4 })}
+              className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
+            />
+          </>
         )}
       </div>
     );
@@ -373,6 +486,15 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
 }
 
 function formatChain(chain: ConditionChain): string {
+  const formatSource = (s: SourceValue | undefined): string => {
+    if (!s || s.type === "price") return "Price";
+    if (s.type === "sma") return `SMA(${s.window})`;
+    if (s.type === "ema") return `EMA(${s.window})`;
+    if (s.type === "vwma") return `VWMA(${s.window})`;
+    if (s.type === "rsi") return `RSI(${s.lookback})`;
+    return "Price";
+  };
+
   const formatValue = (v: Value): string => {
     if (v.type === "price") return "Price";
     if (v.type === "const") return `${v.value}`;
@@ -380,19 +502,47 @@ function formatChain(chain: ConditionChain): string {
     if (v.type === "ema") return `EMA(${v.window})`;
     if (v.type === "vwma") return `VWMA(${v.window})`;
     if (v.type === "rsi") return `RSI(${v.lookback})`;
+    if (v.type === "change") return `${formatSource(v.source)} change in ${v.lookback} bars`;
+    if (v.type === "changepct") return `${formatSource(v.source)} change in ${v.lookback} bars`;
     return "?";
   };
 
+  const formatComparison = (comp: string | undefined): string => {
+    if (comp === "greater") return "greater than";
+    if (comp === "less") return "less than";
+    return "equal to";
+  };
+
   const formatCondition = (c: SimpleCondition): string => {
-    const left = formatValue(c.left);
-    const right = formatValue(c.right);
+    const left = c.left;
+    const right = c.right;
+
+    // Special formatting for change/changepct compared to constant
+    if ((left.type === "change" || left.type === "changepct") && right.type === "const") {
+      const source = formatSource(left.source);
+      const unit = left.type === "changepct" ? "%" : " pts";
+      const bars = left.lookback || 4;
+      const value = right.value || 0;
+
+      if (c.type === "cross") {
+        const op = c.cross === "above" ? "crosses above" : "crosses below";
+        return `${source} change in ${bars} bars ${op} ${value}${unit}`;
+      } else {
+        const op = formatComparison(c.comparison);
+        return `${source} change in ${bars} bars ${op} ${value}${unit}`;
+      }
+    }
+
+    // Default formatting
+    const leftStr = formatValue(left);
+    const rightStr = formatValue(right);
 
     if (c.type === "cross") {
       const op = c.cross === "above" ? "crosses above" : "crosses below";
-      return `${left} ${op} ${right}`;
+      return `${leftStr} ${op} ${rightStr}`;
     } else {
-      const op = c.comparison === "greater" ? ">" : c.comparison === "less" ? "<" : "==";
-      return `${left} ${op} ${right}`;
+      const op = formatComparison(c.comparison);
+      return `${leftStr} ${op} ${rightStr}`;
     }
   };
 
