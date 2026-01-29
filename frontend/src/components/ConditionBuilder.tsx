@@ -378,9 +378,9 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
       {showRemove && (
         <button
           onClick={onRemove}
-          className="absolute top-4 right-4 text-red-400 hover:text-red-300 text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-900/30 border border-red-800/50 hover:bg-red-900/40 transition-all duration-200"
+          className="absolute top-2 right-2 text-slate-400 text-xs border border-slate-700/50 hover:border-slate-600/80 transition-all duration-200 font-semibold px-3 py-1.5 rounded-lg cursor-pointer"
         >
-          Remove
+          X
         </button>
       )}
 

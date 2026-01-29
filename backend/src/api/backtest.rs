@@ -8,7 +8,7 @@ use std::time::Instant;
 use crate::api::types::{ApiError, ApiResponse};
 use crate::api::util::{get_date_range, get_prices_for_symbol};
 use crate::expr::{EvalCtx, Expr, ExprPool, ExprRef, Value};
-use crate::indicators::{ChangeSource, IndicatorId, IndicatorStore};
+use crate::indicators::utils::{ChangeSource, IndicatorId, IndicatorStore};
 use crate::models::Price;
 
 use axum::{Json, Router, extract::State, routing::post};
@@ -46,14 +46,18 @@ impl Strategy {
                     ValueSpec::RSI { lookback } => Value::Indicator(IndicatorId::RSI {
                         lookback: *lookback,
                     }),
-                    ValueSpec::Change { source, lookback } => Value::Indicator(IndicatorId::Change {
-                        source: source.to_change_source(),
-                        lookback: *lookback,
-                    }),
-                    ValueSpec::ChangePct { source, lookback } => Value::Indicator(IndicatorId::ChangePct {
-                        source: source.to_change_source(),
-                        lookback: *lookback,
-                    }),
+                    ValueSpec::Change { source, lookback } => {
+                        Value::Indicator(IndicatorId::Change {
+                            source: source.to_change_source(),
+                            lookback: *lookback,
+                        })
+                    }
+                    ValueSpec::ChangePct { source, lookback } => {
+                        Value::Indicator(IndicatorId::ChangePct {
+                            source: source.to_change_source(),
+                            lookback: *lookback,
+                        })
+                    }
                 }),
                 ExprSpec::Greater { a, b } => Expr::Greater(ExprRef(*a as u32), ExprRef(*b as u32)),
                 ExprSpec::Less { a, b } => Expr::Less(ExprRef(*a as u32), ExprRef(*b as u32)),
@@ -160,7 +164,9 @@ impl ChangeSourceSpec {
             ChangeSourceSpec::SMA { window } => ChangeSource::SMA { window: *window },
             ChangeSourceSpec::EMA { window } => ChangeSource::EMA { window: *window },
             ChangeSourceSpec::VWMA { window } => ChangeSource::VWMA { window: *window },
-            ChangeSourceSpec::RSI { lookback } => ChangeSource::RSI { lookback: *lookback },
+            ChangeSourceSpec::RSI { lookback } => ChangeSource::RSI {
+                lookback: *lookback,
+            },
         }
     }
 }
@@ -169,13 +175,29 @@ impl ChangeSourceSpec {
 #[serde(tag = "kind")]
 pub enum ValueSpec {
     Price,
-    Const { value: f64 },
-    SMA { window: usize },
-    EMA { window: usize },
-    VWMA { window: usize },
-    RSI { lookback: usize },
-    Change { source: ChangeSourceSpec, lookback: usize },
-    ChangePct { source: ChangeSourceSpec, lookback: usize },
+    Const {
+        value: f64,
+    },
+    SMA {
+        window: usize,
+    },
+    EMA {
+        window: usize,
+    },
+    VWMA {
+        window: usize,
+    },
+    RSI {
+        lookback: usize,
+    },
+    Change {
+        source: ChangeSourceSpec,
+        lookback: usize,
+    },
+    ChangePct {
+        source: ChangeSourceSpec,
+        lookback: usize,
+    },
 }
 
 /// Core performance metrics - always calculated during backtest
@@ -490,13 +512,11 @@ enum ParamKind {
 impl ParamKind {
     fn test_values(&self) -> Vec<f64> {
         match self {
-            ParamKind::Window(v) | ParamKind::Lookback(v) => {
-                (v.saturating_sub(10)..=v + 10)
-                    .step_by(2)
-                    .filter(|&x| x >= 1)
-                    .map(|x| x as f64)
-                    .collect()
-            }
+            ParamKind::Window(v) | ParamKind::Lookback(v) => (v.saturating_sub(10)..=v + 10)
+                .step_by(2)
+                .filter(|&x| x >= 1)
+                .map(|x| x as f64)
+                .collect(),
             ParamKind::Constant(v) => {
                 if v.abs() < 1.0 {
                     // For small values, use absolute steps
@@ -567,8 +587,12 @@ fn parameter_sensitivity_test(
                     ExprSpec::Value(ValueSpec::EMA { window }) => *window = test_val as usize,
                     ExprSpec::Value(ValueSpec::VWMA { window }) => *window = test_val as usize,
                     ExprSpec::Value(ValueSpec::RSI { lookback }) => *lookback = test_val as usize,
-                    ExprSpec::Value(ValueSpec::Change { lookback, .. }) => *lookback = test_val as usize,
-                    ExprSpec::Value(ValueSpec::ChangePct { lookback, .. }) => *lookback = test_val as usize,
+                    ExprSpec::Value(ValueSpec::Change { lookback, .. }) => {
+                        *lookback = test_val as usize
+                    }
+                    ExprSpec::Value(ValueSpec::ChangePct { lookback, .. }) => {
+                        *lookback = test_val as usize
+                    }
                     ExprSpec::Value(ValueSpec::Const { value }) => *value = test_val,
                     _ => return None,
                 }

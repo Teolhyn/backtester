@@ -1,6 +1,6 @@
 use crate::api::types::{ApiError, ApiResponse};
 use crate::api::util::get_prices_for_symbol;
-use crate::indicators::{Ema, Rsi, Sma, Vwma};
+use crate::indicators::{ema::Ema, rsi::Rsi, sma::Sma, vwma::Vwma};
 use axum::{Router, extract::Query, extract::State, routing::get};
 use chrono::NaiveDate;
 use deadpool_diesel::postgres::Pool;

@@ -1,4 +1,4 @@
-use crate::indicators::{IndicatorId, IndicatorStore};
+use crate::indicators::utils::{IndicatorId, IndicatorStore};
 
 #[derive(Debug)]
 pub struct ExprPool(pub Vec<Expr>);

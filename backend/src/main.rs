@@ -1,5 +1,6 @@
 use axum::Router;
 use axum::http::{Method, header};
+use axum::routing::get;
 use backtester::api::auth_proxy::auth_proxy_router;
 use backtester::api::backtest::backtest_router;
 use backtester::api::daterange::daterange_router;
@@ -9,6 +10,7 @@ use backtester::api::symbols::symbols_router;
 use backtester::api::test_auth::test_auth_router;
 use deadpool_diesel::postgres::{Manager, Pool, Runtime};
 use dotenvy::dotenv;
+use reqwest::StatusCode;
 use std::env;
 use tower::ServiceBuilder;
 use tower_http::LatencyUnit;
@@ -16,6 +18,14 @@ use tower_http::compression::CompressionLayer;
 use tower_http::cors::CorsLayer;
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer};
+
+fn health() -> StatusCode {
+    StatusCode::OK
+}
+
+fn health_router() -> Router {
+    Router::new().route("/health", get(health()))
+}
 
 fn init_router(pool: Pool) -> Router {
     let cors = CorsLayer::new()
@@ -59,6 +69,7 @@ fn init_router(pool: Pool) -> Router {
     Router::new()
         .nest("/api/auth", auth_proxy_router())
         .merge(test_auth_router())
+        .merge(health_router())
         .merge(api_router)
         .layer(middleware)
 }
