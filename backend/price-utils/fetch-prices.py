@@ -1,5 +1,6 @@
 import yfinance as yf
 from sqlalchemy import create_engine, Float, BIGINT, TEXT, TIMESTAMP, MetaData, Table, Column, PrimaryKeyConstraint
+from sqlalchemy.dialects.postgresql import insert
 import pandas as pd
 import argparse
 
@@ -40,8 +41,10 @@ def fetch_price(ticker, resolution, period) -> pd.DataFrame:
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Fetch price data for a ticker and store in database')
-    parser.add_argument('ticker', type=str, help='Ticker symbol (e.g., AAPL, TSLA, MSFT)')
+    parser = argparse.ArgumentParser(
+        description='Fetch price data for a ticker and store in database')
+    parser.add_argument('ticker', type=str,
+                        help='Ticker symbol (e.g., AAPL, TSLA, MSFT)')
     args = parser.parse_args()
 
     ticker = args.ticker.upper()
@@ -59,7 +62,7 @@ def main():
         "30m": ("30m", "60d"),
         "60m": ("60m", "60d"),
         "1d": ("1d", "max"),
-        "1w": ("1wk", "max"),  # yfinance uses "1wk" not "1w"
+        "1w": ("1wk", "max"),
         "1mo": ("1mo", "max"),
     }
 
@@ -91,8 +94,15 @@ def main():
         # Fetch and insert the data
         print(f"Fetching {yf_interval} data for {ticker} (period={period})...")
         price_data = fetch_price(ticker, yf_interval, period)
-        price_data.to_sql(table_name, engine, if_exists='append', index=False)
-        print(f"Inserted {len(price_data)} rows into {table_name}")
+
+        # Use INSERT ... ON CONFLICT DO NOTHING for upsert behavior
+        records = price_data.to_dict(orient='records')
+        if records:
+            with engine.begin() as conn:
+                stmt = insert(prices_table).values(records)
+                stmt = stmt.on_conflict_do_nothing(index_elements=['symbol', 'datetime'])
+                result = conn.execute(stmt)
+                print(f"Inserted {result.rowcount} new rows into {table_name} ({len(records)} fetched, {len(records) - result.rowcount} skipped)")
         print("-" * 50)
 
     print(f"✓ Successfully fetched all data for {ticker}")
