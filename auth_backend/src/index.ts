@@ -18,7 +18,7 @@ const port = 3001;
 
 // Initialize Stripe
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2024-12-18.acacia',
+  apiVersion: '2025-12-15.clover',
 });
 
 // Enable CORS for frontend and Axum backend
@@ -231,6 +231,71 @@ async function handleWebhookEvent(event: Stripe.Event) {
       console.log(`Unhandled event type: ${event.type}`);
   }
 }
+
+// Create checkout session
+app.post('/api/stripe/create-checkout-session', async (req, res) => {
+  try {
+    const { lookup_key, userId, userEmail } = req.body;
+
+    if (!lookup_key) {
+      return res.status(400).json({ error: 'lookup_key is required' });
+    }
+    if (!userId || !userEmail) {
+      return res.status(400).json({ error: 'User information is required' });
+    }
+
+    const prices = await stripe.prices.list({
+      lookup_keys: [lookup_key],
+      expand: ['data.product'],
+    });
+
+    if (!prices.data.length) {
+      return res.status(404).json({ error: 'Price not found' });
+    }
+
+    const domain = process.env.FRONTEND_URL || 'http://localhost:4321';
+
+    const session = await stripe.checkout.sessions.create({
+      billing_address_collection: 'auto',
+      line_items: [{ price: prices.data[0].id, quantity: 1 }],
+      mode: 'subscription',
+      success_url: `${domain}/subscription?success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${domain}/subscription?canceled=true`,
+      customer_email: userEmail,
+      client_reference_id: userId,
+      metadata: { userId, userEmail },
+      subscription_data: { metadata: { userId, userEmail } },
+    });
+
+    res.json({ url: session.url });
+  } catch (error: any) {
+    console.error('Error creating checkout session:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Create portal session
+app.post('/api/stripe/create-portal-session', async (req, res) => {
+  try {
+    const { stripe_customer_id } = req.body;
+
+    if (!stripe_customer_id) {
+      return res.status(400).json({ error: 'stripe_customer_id is required' });
+    }
+
+    const domain = process.env.FRONTEND_URL || 'http://localhost:4321';
+
+    const portalSession = await stripe.billingPortal.sessions.create({
+      customer: stripe_customer_id,
+      return_url: domain,
+    });
+
+    res.json({ url: portalSession.url });
+  } catch (error: any) {
+    console.error('Error creating portal session:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
 
 app.listen(port, () => {
   console.log(`Better Auth running on http://localhost:${port}`);

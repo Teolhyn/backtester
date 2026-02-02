@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { signOut, useSession } from "../lib/auth-client";
 
+const STRIPE_URL = import.meta.env.PUBLIC_STRIPE_URL || "http://localhost:3000/api/stripe";
+
 export function ProfileMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -37,7 +39,7 @@ export function ProfileMenu() {
     }
 
     try {
-      const response = await fetch('http://localhost:4242/create-portal-session', {
+      const response = await fetch(`${STRIPE_URL}/create-portal-session`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -1,8 +1,12 @@
+import os
 import yfinance as yf
 from sqlalchemy import create_engine, Float, BIGINT, TEXT, TIMESTAMP, MetaData, Table, Column, PrimaryKeyConstraint
 from sqlalchemy.dialects.postgresql import insert
 import pandas as pd
 import argparse
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 def fetch_price(ticker, resolution, period) -> pd.DataFrame:
@@ -29,6 +33,11 @@ def fetch_price(ticker, resolution, period) -> pd.DataFrame:
     }
     historical_data = historical_data.rename(columns=rename_map)
 
+    # Return empty DataFrame early if no data was fetched
+    if historical_data.empty:
+        print(f"No data returned for {ticker}")
+        return historical_data
+
     # Convert datetime to UTC and remove timezone info for TIMESTAMP (without timezone) column
     if historical_data['datetime'].dt.tz is not None:
         historical_data['datetime'] = historical_data['datetime'].dt.tz_convert(
@@ -49,8 +58,7 @@ def main():
 
     ticker = args.ticker.upper()
 
-    engine = create_engine(
-        'postgresql://user:password@localhost:5432/devdb')
+    engine = create_engine(os.environ['DATABASE_URL'])
 
     # Map table suffix to (yfinance_interval, max_period)
     # yfinance limits: 1m=7d, 2m-60m=60d, 1h=730d, 1d+=max

@@ -7,6 +7,8 @@ import PriceChart from "./PriceChart";
 import { convertToStrategySpec } from "../utils/strategyConverter";
 import { Header } from "./Header";
 
+const API_URL = import.meta.env.PUBLIC_API_URL || "http://localhost:3000";
+
 const INDICATOR_COLORS: Record<string, string[]> = {
   sma: ["#f59e0b", "#10b981", "#3b82f6", "#8b5cf6"],
   ema: ["#ef4444", "#ec4899", "#06b6d4", "#84cc16"],
@@ -62,7 +64,7 @@ export default function StrategyBuilder() {
 
   const fetchSymbols = async () => {
     try {
-      const response = await fetch("http://localhost:3000/symbols");
+      const response = await fetch(`${API_URL}/symbols`);
       if (response.ok) {
         const data = await response.json();
         setSymbols(data);
@@ -77,7 +79,7 @@ export default function StrategyBuilder() {
 
   const fetchResolutions = async (symbol: string) => {
     try {
-      const response = await fetch(`http://localhost:3000/resolutions?symbol=${symbol}`);
+      const response = await fetch(`${API_URL}/resolutions?symbol=${symbol}`);
       if (response.ok) {
         const data = await response.json();
         setResolutions(data);
@@ -93,7 +95,7 @@ export default function StrategyBuilder() {
   const fetchDateRange = async (symbol: string, resolution: string) => {
     try {
       const response = await fetch(
-        `http://localhost:3000/date-range?symbol=${symbol}&resolution=${resolution}`
+        `${API_URL}/date-range?symbol=${symbol}&resolution=${resolution}`
       );
       if (response.ok) {
         const data = await response.json();
@@ -194,7 +196,7 @@ export default function StrategyBuilder() {
         .map((ind) => `${ind.type}:${ind.param}`)
         .join(",");
 
-      const url = `http://localhost:3000/prices?symbol=${selectedSymbol}&resolution=${selectedResolution}&start_date=${startDate}&end_date=${endDate}&indicators=${indicatorParam}`;
+      const url = `${API_URL}/prices?symbol=${selectedSymbol}&resolution=${selectedResolution}&start_date=${startDate}&end_date=${endDate}&indicators=${indicatorParam}`;
 
       const response = await fetch(url);
       if (response.ok) {
@@ -281,7 +283,7 @@ export default function StrategyBuilder() {
     setResponse(null);
 
     try {
-      const httpResponse = await fetch("http://localhost:3000/backtest", {
+      const httpResponse = await fetch(`${API_URL}/backtest`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -857,7 +859,7 @@ export default function StrategyBuilder() {
                 </div>
 
                 {/* Analysis Card */}
-                <AnalysisCard analysis={response.analysis} />
+                <AnalysisCard analysis={response.analysis} walkForwardEnabled={walkForwardEnabled} />
               </>
             ) : (
               <div className="bg-slate-900/50 rounded-2xl p-8 border border-slate-800/50 border-dashed h-full flex items-center justify-center min-h-[600px]">

@@ -1,8 +1,6 @@
 ---
 import '../styles/global.css';
-import StrategyBuilder from '../components/StrategyBuilder';
-
-export const prerender = false;
+import ProtectedApp from '../components/ProtectedApp';
 ---
 
 <!doctype html>
@@ -17,6 +15,6 @@ export const prerender = false;
     <title>Backtester</title>
   </head>
   <body>
-    <StrategyBuilder client:load />
+    <ProtectedApp client:load />
   </body>
 </html>

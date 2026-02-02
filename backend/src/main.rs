@@ -6,6 +6,7 @@ use backtester::api::backtest::backtest_router;
 use backtester::api::daterange::daterange_router;
 use backtester::api::prices::prices_router;
 use backtester::api::resolutions::resolutions_router;
+use backtester::api::stripe_proxy::stripe_proxy_router;
 use backtester::api::symbols::symbols_router;
 use backtester::api::test_auth::test_auth_router;
 use deadpool_diesel::postgres::{Manager, Pool, Runtime};
@@ -29,11 +30,10 @@ fn health_router() -> Router {
 
 fn init_router(pool: Pool) -> Router {
     let cors = CorsLayer::new()
-        .allow_origin(
-            "http://localhost:4321"
-                .parse::<axum::http::HeaderValue>()
-                .unwrap(),
-        )
+        .allow_origin([
+            "http://localhost:4321".parse::<axum::http::HeaderValue>().unwrap(),
+            "https://backtester.fi".parse::<axum::http::HeaderValue>().unwrap(),
+        ])
         .allow_methods([
             Method::GET,
             Method::POST,
@@ -68,6 +68,7 @@ fn init_router(pool: Pool) -> Router {
 
     Router::new()
         .nest("/api/auth", auth_proxy_router())
+        .nest("/api/stripe", stripe_proxy_router())
         .merge(test_auth_router())
         .merge(health_router())
         .merge(api_router)
