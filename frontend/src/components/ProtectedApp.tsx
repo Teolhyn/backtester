@@ -13,14 +13,14 @@ export default function ProtectedApp() {
 
         if (!sessionData?.data?.user) {
           // Not authenticated, redirect to login
-          window.location.href = "/login";
+          window.location.replace("/login");
           return;
         }
 
         setSession(sessionData.data);
       } catch (error) {
         // Error getting session, redirect to login
-        window.location.href = "/login";
+        window.location.replace("/login");
       } finally {
         setLoading(false);
       }
