@@ -33,17 +33,22 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-8">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen flex items-center justify-center p-8 font-raleway">
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="w-[800px] h-[800px] bg-emerald-500/5 rounded-full blur-[120px]"></div>
+      </div>
+
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:64px_64px]"></div>
+      <div className="w-full max-w-md relative z-10">
         {/* Logo */}
-        <div className="flex items-center justify-center gap-3 mb-12">
+        <a href="/" className="flex items-center justify-center gap-3 mb-12">
           <div className="w-7 h-7 bg-emerald-400 rounded"></div>
           <span className="-ml-8 mt-0.5 text-2xl font-semibold text-white font-gloria tracking-tighter">B    acktester</span>
-        </div>
+        </a>
 
         {/* Login Card */}
-        <div className="bg-slate-900/50 rounded-xl p-8 border border-slate-800">
-          <h1 className="text-2xl font-semibold text-white mb-2">Welcome back</h1>
+        <div className="bg-slate-900/30 rounded-xl p-8 border border-slate-800">
+          <h1 className="text-2xl font-semibold text-white mb-2 font-dm-sans tracking-tighter">Welcome back</h1>
           <p className="text-slate-400 font-light mb-8">Sign in to your account</p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -56,7 +61,7 @@ export default function LoginForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
+                className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-0.5 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
                 placeholder="you@example.com"
               />
             </div>
@@ -70,7 +75,7 @@ export default function LoginForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
+                className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 text-white rounded-lg focus:ring-0.5 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
                 placeholder="••••••••"
               />
             </div>
@@ -100,6 +105,6 @@ export default function LoginForm() {
           </div>
         </div>
       </div>
-    </div>
+    </div >
   );
 }
