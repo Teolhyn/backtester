@@ -100,7 +100,7 @@ export function ProfileMenu() {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-64 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl shadow-black/50 overflow-hidden z-50">
+        <div className="absolute right-0 mt-2 w-64 z-50 bg-slate-900 border border-slate-700/50 rounded-xl shadow-2xl shadow-black/50">
           {/* User Info Section */}
           <div className="px-4 py-3 border-b border-slate-800">
             <div className="text-sm text-slate-400">Signed in as</div>
