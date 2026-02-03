@@ -5,13 +5,15 @@ use statrs::statistics::Statistics;
 use std::collections::HashMap;
 use std::time::Instant;
 
+use crate::api::auth::is_free_tier;
+use crate::api::scramble::scramble_prices;
 use crate::api::types::{ApiError, ApiResponse};
 use crate::api::util::{get_date_range, get_prices_for_symbol};
 use crate::expr::{EvalCtx, Expr, ExprPool, ExprRef, Value};
 use crate::indicators::utils::{ChangeSource, IndicatorId, IndicatorStore};
 use crate::models::Price;
 
-use axum::{Json, Router, extract::State, routing::post};
+use axum::{Json, Router, extract::State, http::HeaderMap, routing::post};
 use chrono::{Duration, NaiveDate, NaiveDateTime};
 use deadpool_diesel::postgres::Pool;
 use serde::{Deserialize, Serialize};
@@ -97,6 +99,8 @@ pub struct BacktestResponse {
     result: BacktestResult,
     walk_forward_result: Option<BacktestResult>,
     analysis: StrategyAnalysis,
+    #[serde(rename = "isScrambled")]
+    is_scrambled: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -615,8 +619,12 @@ fn parameter_sensitivity_test(
 
 async fn backtest_endpoint(
     State(pool): State<Pool>,
+    headers: HeaderMap,
     Json(spec): Json<StrategySpec>,
 ) -> Result<ApiResponse<BacktestResponse>, ApiError> {
+    // Check if user is on free tier
+    let is_scrambled = is_free_tier(&pool, &headers).await;
+
     let start = Instant::now();
     let start_date = spec.start_date.as_ref().and_then(|s| {
         NaiveDate::parse_from_str(s, "%Y-%m-%d")
@@ -638,6 +646,13 @@ async fn backtest_endpoint(
     )
     .await
     .map_err(|_e| ApiError::InternalServerError)?;
+
+    // Scramble prices if user is on free tier
+    let prices = if is_scrambled {
+        scramble_prices(&prices)
+    } else {
+        prices
+    };
 
     let (result, performance) = backtest(&spec, &prices)?;
 
@@ -801,6 +816,7 @@ async fn backtest_endpoint(
         result,
         walk_forward_result,
         analysis,
+        is_scrambled,
     }))
 }
 

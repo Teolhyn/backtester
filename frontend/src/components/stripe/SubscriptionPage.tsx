@@ -51,7 +51,7 @@ const ProductDisplay = ({ user }: { user: any }) => {
         <div className="flex flex-col items-center gap-4 mb-6">
           <Logo />
           <div className="text-center">
-            <h3 className="text-2xl font-semibold text-white">Backtester Basic Test License</h3>
+            <h3 className="text-2xl font-semibold text-white">Backtester Basic License</h3>
             <h5 className="text-3xl font-bold text-emerald-400 mt-2">$9.00 / month</h5>
           </div>
         </div>

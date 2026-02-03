@@ -1,7 +1,15 @@
+use crate::api::auth::is_free_tier;
+use crate::api::scramble::scramble_prices;
 use crate::api::types::{ApiError, ApiResponse};
 use crate::api::util::get_prices_for_symbol;
 use crate::indicators::{ema::Ema, rsi::Rsi, sma::Sma, vwma::Vwma};
-use axum::{Router, extract::Query, extract::State, routing::get};
+use axum::{
+    Router,
+    extract::Query,
+    extract::State,
+    http::HeaderMap,
+    routing::get,
+};
 use chrono::NaiveDate;
 use deadpool_diesel::postgres::Pool;
 use serde::{Deserialize, Serialize};
@@ -43,6 +51,8 @@ pub struct PricesResponse {
     pub prices: Vec<PriceBar>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub indicators: Option<IndicatorData>,
+    #[serde(rename = "isScrambled")]
+    pub is_scrambled: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -75,8 +85,12 @@ fn parse_indicators(indicator_str: &str) -> Vec<IndicatorRequest> {
 
 async fn get_prices(
     State(pool): State<Pool>,
+    headers: HeaderMap,
     Query(query): Query<PricesQuery>,
 ) -> Result<ApiResponse<PricesResponse>, ApiError> {
+    // Check if user is on free tier
+    let is_scrambled = is_free_tier(&pool, &headers).await;
+
     // Parse dates
     let start_date = query.start_date.as_ref().and_then(|s| {
         NaiveDate::parse_from_str(s, "%Y-%m-%d")
@@ -100,6 +114,13 @@ async fn get_prices(
     .await
     .map_err(|_| ApiError::InternalServerError)?;
 
+    // Scramble prices if user is on free tier
+    let prices = if is_scrambled {
+        scramble_prices(&prices)
+    } else {
+        prices
+    };
+
     // Convert to response format
     let price_bars: Vec<PriceBar> = prices
         .iter()
@@ -115,7 +136,7 @@ async fn get_prices(
         })
         .collect();
 
-    // Calculate indicators if requested
+    // Calculate indicators if requested (on potentially scrambled prices)
     let indicators = if let Some(indicator_str) = &query.indicators {
         if indicator_str.is_empty() {
             None
@@ -129,6 +150,7 @@ async fn get_prices(
     Ok(ApiResponse::JsonData(PricesResponse {
         prices: price_bars,
         indicators,
+        is_scrambled,
     }))
 }
 
