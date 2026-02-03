@@ -11,16 +11,16 @@ export default function ProtectedApp() {
       try {
         const sessionData = await authClient.getSession();
 
-        if (!sessionData) {
+        if (!sessionData?.data?.user) {
           // Not authenticated, redirect to login
-          window.location.href = "/login";
+          window.location.replace("/login");
           return;
         }
 
-        setSession(sessionData);
+        setSession(sessionData.data);
       } catch (error) {
         // Error getting session, redirect to login
-        window.location.href = "/login";
+        window.location.replace("/login");
       } finally {
         setLoading(false);
       }

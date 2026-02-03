@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useSession } from '../../lib/auth-client';
 
+const STRIPE_URL = import.meta.env.PUBLIC_STRIPE_URL || "http://localhost:3000/api/stripe";
+
 const ProductDisplay = ({ user }: { user: any }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +17,7 @@ const ProductDisplay = ({ user }: { user: any }) => {
     setError(null);
 
     try {
-      const response = await fetch('http://localhost:4242/create-checkout-session', {
+      const response = await fetch(`${STRIPE_URL}/create-checkout-session`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -138,10 +140,25 @@ export default function SubscriptionPage() {
     }
   }, []);
 
+  // Redirect to login if not authenticated
+  useEffect(() => {
+    if (!isPending && !session) {
+      window.location.href = '/login?redirect=/subscription';
+    }
+  }, [isPending, session]);
+
   if (isPending) {
     return (
       <div className="min-h-screen bg-slate-950 p-8 flex items-center justify-center">
         <div className="text-white">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="min-h-screen bg-slate-950 p-8 flex items-center justify-center">
+        <div className="text-white">Redirecting to login...</div>
       </div>
     );
   }

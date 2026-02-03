@@ -1,15 +1,24 @@
 export type Direction = "Long" | "Short";
 
+export type ChangeSourceSpec =
+  | { kind: "Price" }
+  | { kind: "SMA"; window: number }
+  | { kind: "EMA"; window: number }
+  | { kind: "VWMA"; window: number }
+  | { kind: "RSI"; lookback: number };
+
 export type ValueSpec =
   | { kind: "Price" }
   | { kind: "Const"; value: number }
   | { kind: "SMA"; window: number }
   | { kind: "EMA"; window: number }
   | { kind: "VWMA"; window: number }
-  | { kind: "RSI"; lookback: number };
+  | { kind: "RSI"; lookback: number }
+  | { kind: "Change"; source: ChangeSourceSpec; lookback: number }
+  | { kind: "ChangePct"; source: ChangeSourceSpec; lookback: number };
 
 export type ExprSpec =
-  | { type: "Value"; kind: string; value?: number; window?: number; lookback?: number }
+  | { type: "Value"; kind: string; value?: number; window?: number; lookback?: number; source?: ChangeSourceSpec }
   | { type: "Greater"; a: number; b: number }
   | { type: "Less"; a: number; b: number }
   | { type: "Equals"; a: number; b: number }

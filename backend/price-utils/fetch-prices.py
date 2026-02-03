@@ -1,7 +1,12 @@
+import os
 import yfinance as yf
 from sqlalchemy import create_engine, Float, BIGINT, TEXT, TIMESTAMP, MetaData, Table, Column, PrimaryKeyConstraint
+from sqlalchemy.dialects.postgresql import insert
 import pandas as pd
 import argparse
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 def fetch_price(ticker, resolution, period) -> pd.DataFrame:
@@ -28,6 +33,11 @@ def fetch_price(ticker, resolution, period) -> pd.DataFrame:
     }
     historical_data = historical_data.rename(columns=rename_map)
 
+    # Return empty DataFrame early if no data was fetched
+    if historical_data.empty:
+        print(f"No data returned for {ticker}")
+        return historical_data
+
     # Convert datetime to UTC and remove timezone info for TIMESTAMP (without timezone) column
     if historical_data['datetime'].dt.tz is not None:
         historical_data['datetime'] = historical_data['datetime'].dt.tz_convert(
@@ -40,14 +50,15 @@ def fetch_price(ticker, resolution, period) -> pd.DataFrame:
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Fetch price data for a ticker and store in database')
-    parser.add_argument('ticker', type=str, help='Ticker symbol (e.g., AAPL, TSLA, MSFT)')
+    parser = argparse.ArgumentParser(
+        description='Fetch price data for a ticker and store in database')
+    parser.add_argument('ticker', type=str,
+                        help='Ticker symbol (e.g., AAPL, TSLA, MSFT)')
     args = parser.parse_args()
 
     ticker = args.ticker.upper()
 
-    engine = create_engine(
-        'postgresql://user:password@localhost:5432/devdb')
+    engine = create_engine(os.environ['DATABASE_URL'])
 
     # Map table suffix to (yfinance_interval, max_period)
     # yfinance limits: 1m=7d, 2m-60m=60d, 1h=730d, 1d+=max
@@ -59,7 +70,7 @@ def main():
         "30m": ("30m", "60d"),
         "60m": ("60m", "60d"),
         "1d": ("1d", "max"),
-        "1w": ("1wk", "max"),  # yfinance uses "1wk" not "1w"
+        "1w": ("1wk", "max"),
         "1mo": ("1mo", "max"),
     }
 
@@ -91,8 +102,15 @@ def main():
         # Fetch and insert the data
         print(f"Fetching {yf_interval} data for {ticker} (period={period})...")
         price_data = fetch_price(ticker, yf_interval, period)
-        price_data.to_sql(table_name, engine, if_exists='append', index=False)
-        print(f"Inserted {len(price_data)} rows into {table_name}")
+
+        # Use INSERT ... ON CONFLICT DO NOTHING for upsert behavior
+        records = price_data.to_dict(orient='records')
+        if records:
+            with engine.begin() as conn:
+                stmt = insert(prices_table).values(records)
+                stmt = stmt.on_conflict_do_nothing(index_elements=['symbol', 'datetime'])
+                result = conn.execute(stmt)
+                print(f"Inserted {result.rowcount} new rows into {table_name} ({len(records)} fetched, {len(records) - result.rowcount} skipped)")
         print("-" * 50)
 
     print(f"✓ Successfully fetched all data for {ticker}")

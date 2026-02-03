@@ -15,8 +15,13 @@ export const auth = betterAuth({
   database: new Pool({
     connectionString: process.env.DATABASE_URL,
   }),
-  baseURL: "http://localhost:3000", // Now accessed via Axum proxy
-  trustedOrigins: ["http://localhost:4321", "http://localhost:3000"], // Trust both frontend and Axum
+  baseURL: process.env.AUTH_BASE_URL || "http://localhost:3000",
+  trustedOrigins: [
+    "http://localhost:4321",
+    "http://localhost:3000",
+    "https://backtester.fi",
+    "https://api.backtester.fi",
+  ],
   emailAndPassword: {
     enabled: true,
   },

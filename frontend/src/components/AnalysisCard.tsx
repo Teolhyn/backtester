@@ -2,9 +2,10 @@ import type { StrategyAnalysis } from "../types/strategy";
 
 interface AnalysisCardProps {
   analysis: StrategyAnalysis;
+  walkForwardEnabled: boolean;
 }
 
-export default function AnalysisCard({ analysis }: AnalysisCardProps) {
+export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisCardProps) {
   const { performance, in_sample_mcpt, walk_forward_mcpt, parameter_sensitivity } = analysis;
 
   // Check for no trades executed (NaN values or null)
@@ -108,7 +109,7 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
               <div className="flex-1">
                 <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">
                   Profit Factor
-                  {analysis.walk_forward_performance && <span className="text-xs text-slate-500 ml-1">(In-Sample)</span>}
+                  {walkForwardEnabled && analysis.walk_forward_performance && <span className="text-xs text-slate-500 ml-1">(In-Sample)</span>}
                 </div>
                 <div className="text-xs text-slate-500 font-light">Gross profit ÷ Gross loss</div>
               </div>
@@ -140,7 +141,7 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
               <div className="flex-1">
                 <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">
                   Sharpe Ratio
-                  {analysis.walk_forward_performance && <span className="text-xs text-slate-500 ml-1">(In-Sample)</span>}
+                  {walkForwardEnabled && analysis.walk_forward_performance && <span className="text-xs text-slate-500 ml-1">(In-Sample)</span>}
                 </div>
                 <div className="text-xs text-slate-500 font-light">Risk-adjusted returns</div>
               </div>
@@ -169,7 +170,7 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
           </div>
 
           {/* Walk-Forward Profit Factor */}
-          {analysis.walk_forward_performance && (
+          {walkForwardEnabled && analysis.walk_forward_performance && (
             <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">
@@ -202,7 +203,7 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
           )}
 
           {/* Walk-Forward Sharpe Ratio */}
-          {analysis.walk_forward_performance && (
+          {walkForwardEnabled && analysis.walk_forward_performance && (
             <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">
@@ -273,7 +274,7 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
           </div>
 
           {/* Walk-Forward MCPT */}
-          {walk_forward_mcpt !== null ? (
+          {walkForwardEnabled && walk_forward_mcpt !== null ? (
             <div className="bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300">
               <div className="flex items-baseline justify-between mb-3">
                 <div className="flex-1">
@@ -302,7 +303,7 @@ export default function AnalysisCard({ analysis }: AnalysisCardProps) {
                 />
               </div>
             </div>
-          ) : analysis.walk_forward_mcpt_unavailable_reason && (
+          ) : walkForwardEnabled && analysis.walk_forward_mcpt_unavailable_reason && (
             <div className="bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50">
               <div className="flex items-baseline justify-between mb-3">
                 <div className="flex-1">

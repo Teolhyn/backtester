@@ -1,4 +1,4 @@
-use crate::indicators::{IndicatorId, IndicatorStore};
+use crate::indicators::utils::{IndicatorId, IndicatorStore};
 
 #[derive(Debug)]
 pub struct ExprPool(pub Vec<Expr>);
@@ -34,9 +34,6 @@ pub enum Expr {
 
     CrossAbove(ExprRef, ExprRef),
     CrossBelow(ExprRef, ExprRef),
-
-    Increased(ExprRef, ExprRef),
-    Decreased(ExprRef, ExprRef),
 }
 
 impl Default for ExprPool {

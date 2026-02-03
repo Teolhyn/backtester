@@ -1,8 +1,6 @@
 ---
 import '../styles/global.css';
-import StrategyBuilder from '../components/StrategyBuilder';
-
-export const prerender = false;
+import ProtectedApp from '../components/ProtectedApp';
 ---
 
 <!doctype html>
@@ -14,9 +12,10 @@ export const prerender = false;
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Gloria+Hallelujah&display=swap" rel="stylesheet">
     <title>Backtester</title>
   </head>
   <body>
-    <StrategyBuilder client:load />
+    <ProtectedApp client:load />
   </body>
 </html>
