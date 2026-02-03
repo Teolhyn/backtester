@@ -140,6 +140,15 @@ diesel::table! {
     }
 }
 
+diesel::table! {
+    #[sql_name = "user"]
+    users (id) {
+        id -> Text,
+        #[sql_name = "subscriptionTier"]
+        subscription_tier -> Text,
+    }
+}
+
 diesel::allow_tables_to_appear_in_same_query!(
     prices,
     prices15m,
@@ -151,4 +160,5 @@ diesel::allow_tables_to_appear_in_same_query!(
     prices30m,
     prices5m,
     prices60m,
+    users,
 );

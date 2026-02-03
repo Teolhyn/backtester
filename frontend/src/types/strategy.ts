@@ -74,6 +74,7 @@ export interface BacktestResponse {
   result: BacktestResult;
   walk_forward_result: BacktestResult | null;
   analysis: StrategyAnalysis;
+  isScrambled: boolean;
 }
 
 // Price chart types
@@ -103,4 +104,5 @@ export interface IndicatorData {
 export interface PricesResponse {
   prices: PriceData[];
   indicators?: IndicatorData;
+  isScrambled: boolean;
 }

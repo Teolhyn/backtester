@@ -11,17 +11,29 @@ const __dirname = dirname(__filename);
 // Load .env from parent directory (atlas/.env)
 config({ path: resolve(__dirname, "../../.env") });
 
+// Parse trusted origins from env (comma-separated)
+// In production, TRUSTED_ORIGINS must be set explicitly
+// In development, falls back to localhost origins
+function getTrustedOrigins(): string[] {
+  if (process.env.TRUSTED_ORIGINS) {
+    return process.env.TRUSTED_ORIGINS.split(",").map((o) => o.trim());
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    console.error("TRUSTED_ORIGINS must be set in production!");
+    return [];
+  }
+
+  // Development defaults only
+  return ["http://localhost:4321", "http://localhost:3000"];
+}
+
 export const auth = betterAuth({
   database: new Pool({
     connectionString: process.env.DATABASE_URL,
   }),
   baseURL: process.env.AUTH_BASE_URL || "http://localhost:3000",
-  trustedOrigins: [
-    "http://localhost:4321",
-    "http://localhost:3000",
-    "https://backtester.fi",
-    "https://api.backtester.fi",
-  ],
+  trustedOrigins: getTrustedOrigins(),
   emailAndPassword: {
     enabled: true,
   },

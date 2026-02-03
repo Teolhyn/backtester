@@ -4,6 +4,7 @@ pub mod backtest;
 pub mod daterange;
 pub mod prices;
 pub mod resolutions;
+pub mod scramble;
 pub mod stripe_proxy;
 pub mod symbols;
 pub mod test_auth;

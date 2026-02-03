@@ -4,6 +4,7 @@ import type { ConditionChain } from "./ConditionBuilder";
 import ConditionBuilder from "./ConditionBuilder";
 import AnalysisCard from "./AnalysisCard";
 import PriceChart from "./PriceChart";
+import ScrambledDataBanner from "./ScrambledDataBanner";
 import { convertToStrategySpec } from "../utils/strategyConverter";
 import { Header } from "./Header";
 
@@ -44,6 +45,7 @@ export default function StrategyBuilder() {
     { type: "sma", param: 50, color: "#10b981", visible: true },
   ]);
   const [indicatorData, setIndicatorData] = useState<IndicatorData | null>(null);
+  const [isDataScrambled, setIsDataScrambled] = useState<boolean>(false);
   const fetchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -198,11 +200,14 @@ export default function StrategyBuilder() {
 
       const url = `${API_URL}/prices?symbol=${selectedSymbol}&resolution=${selectedResolution}&start_date=${startDate}&end_date=${endDate}&indicators=${indicatorParam}`;
 
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        credentials: 'include',
+      });
       if (response.ok) {
         const data = await response.json();
         setPriceData(data.prices);
         setIndicatorData(data.indicators || null);
+        setIsDataScrambled(data.isScrambled ?? false);
       }
     } catch (err) {
       console.error("Failed to fetch price data:", err);
@@ -288,6 +293,7 @@ export default function StrategyBuilder() {
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: 'include',
         body: JSON.stringify(strategy),
       });
 
@@ -297,6 +303,7 @@ export default function StrategyBuilder() {
 
       const backtestResponse = await httpResponse.json();
       setResponse(backtestResponse);
+      setIsDataScrambled(backtestResponse.isScrambled ?? false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {
@@ -592,6 +599,9 @@ export default function StrategyBuilder() {
                 </div>
               </div>
             </div>
+
+            {/* Scrambled Data Banner */}
+            {isDataScrambled && <ScrambledDataBanner />}
 
             {/* Price Chart */}
             <PriceChart

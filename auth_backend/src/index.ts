@@ -21,9 +21,26 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: '2025-12-15.clover',
 });
 
-// Enable CORS for frontend and Axum backend
+// Parse CORS origins from env (comma-separated)
+// In production, TRUSTED_ORIGINS must be set explicitly
+// In development, falls back to localhost origins
+function getCorsOrigins(): string[] {
+  if (process.env.TRUSTED_ORIGINS) {
+    return process.env.TRUSTED_ORIGINS.split(",").map((o) => o.trim());
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    console.error("TRUSTED_ORIGINS must be set in production!");
+    return [];
+  }
+
+  // Development defaults only
+  return ["http://localhost:4321", "http://localhost:3000"];
+}
+
+// Enable CORS for trusted origins
 app.use(cors({
-  origin: ["http://localhost:4321", "http://localhost:3000"],
+  origin: getCorsOrigins(),
   credentials: true,
 }));
 
