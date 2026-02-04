@@ -34,6 +34,10 @@ pub enum Expr {
 
     CrossAbove(ExprRef, ExprRef),
     CrossBelow(ExprRef, ExprRef),
+
+    GreaterByPercent(ExprRef, ExprRef, f64),
+    LessByPercent(ExprRef, ExprRef, f64),
+    WithinPercent(ExprRef, ExprRef, f64),
 }
 
 impl Default for ExprPool {
@@ -103,6 +107,33 @@ impl ExprPool {
                 let now_b = self.eval_value(*b, ctx);
 
                 prev_a >= prev_b && now_a < now_b
+            }
+
+            Expr::GreaterByPercent(a, b, threshold) => {
+                let left = self.eval_value(*a, ctx);
+                let right = self.eval_value(*b, ctx);
+                if right == 0.0 {
+                    return false;
+                }
+                ((left - right) / right.abs()) * 100.0 >= *threshold
+            }
+
+            Expr::LessByPercent(a, b, threshold) => {
+                let left = self.eval_value(*a, ctx);
+                let right = self.eval_value(*b, ctx);
+                if right == 0.0 {
+                    return false;
+                }
+                ((left - right) / right.abs()) * 100.0 <= -(*threshold)
+            }
+
+            Expr::WithinPercent(a, b, threshold) => {
+                let left = self.eval_value(*a, ctx);
+                let right = self.eval_value(*b, ctx);
+                if right == 0.0 {
+                    return left == 0.0;
+                }
+                (((left - right) / right.abs()) * 100.0).abs() <= *threshold
             }
 
             _ => panic!("not a boolean expression"),

@@ -72,6 +72,15 @@ impl Strategy {
                 ExprSpec::CrossBelow { a, b } => {
                     Expr::CrossBelow(ExprRef(*a as u32), ExprRef(*b as u32))
                 }
+                ExprSpec::GreaterByPercent { a, b, threshold } => {
+                    Expr::GreaterByPercent(ExprRef(*a as u32), ExprRef(*b as u32), *threshold)
+                }
+                ExprSpec::LessByPercent { a, b, threshold } => {
+                    Expr::LessByPercent(ExprRef(*a as u32), ExprRef(*b as u32), *threshold)
+                }
+                ExprSpec::WithinPercent { a, b, threshold } => {
+                    Expr::WithinPercent(ExprRef(*a as u32), ExprRef(*b as u32), *threshold)
+                }
             };
             expr_refs.push(pool.push(expr));
         }
@@ -149,6 +158,10 @@ pub enum ExprSpec {
 
     CrossAbove { a: usize, b: usize },
     CrossBelow { a: usize, b: usize },
+
+    GreaterByPercent { a: usize, b: usize, threshold: f64 },
+    LessByPercent { a: usize, b: usize, threshold: f64 },
+    WithinPercent { a: usize, b: usize, threshold: f64 },
 }
 
 #[derive(Debug, Deserialize, Clone)]
