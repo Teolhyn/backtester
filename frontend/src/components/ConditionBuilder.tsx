@@ -94,7 +94,7 @@ export default function ConditionBuilder({ chain, onChange, label }: ConditionBu
   };
 
   return (
-    <div className="bg-slate-900 rounded-2xl p-8 border border-slate-800 shadow-2xl">
+    <div className="bg-slate-900/60 rounded-2xl p-8 border border-slate-800 shadow-2xl">
       <h2 className="text-2xl font-semibold text-white mb-6 tracking-tight">{label}</h2>
 
       {!chain ? (
@@ -122,7 +122,7 @@ export default function ConditionBuilder({ chain, onChange, label }: ConditionBu
                       value={chain.operators[index]}
                       onChange={(e) => handleUpdateOperator(index, e.target.value as "and" | "or")}
                       className="pl-6 pr-10 py-2.5 bg-emerald-500/10 backdrop-blur-sm border border-emerald-500/40 rounded-xl
-                        focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                        focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                         font-bold text-emerald-400 tracking-wide transition-all duration-200 hover:bg-emerald-500/20
                         appearance-none cursor-pointer"
                     >
@@ -228,7 +228,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
               }
             }}
             className="w-full px-4 py-2.5 pr-10 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
-              focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+              focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
               text-sm font-medium transition-all duration-200 hover:border-slate-600/80
               appearance-none cursor-pointer"
           >
@@ -261,7 +261,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
             value={value.window || 20}
             onChange={(e) => updateValue(side, { window: parseInt(e.target.value) || 20 })}
             className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
-              focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+              focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
               text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
           />
         )}
@@ -273,7 +273,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
             value={value.value || 0}
             onChange={(e) => updateValue(side, { value: parseFloat(e.target.value) || 0 })}
             className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
-              focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+              focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
               text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
           />
         )}
@@ -285,7 +285,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
             value={value.lookback || 14}
             onChange={(e) => updateValue(side, { lookback: parseInt(e.target.value) || 14 })}
             className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
-              focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+              focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
               text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
           />
         )}
@@ -307,7 +307,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
                   });
                 }}
                 className="w-full px-4 py-2.5 pr-10 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
-                  focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                  focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                   text-sm font-medium transition-all duration-200 hover:border-slate-600/80
                   appearance-none cursor-pointer"
               >
@@ -336,7 +336,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
                   })
                 }
                 className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
-                  focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                  focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                   text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
               />
             )}
@@ -352,7 +352,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
                   })
                 }
                 className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
-                  focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                  focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                   text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
               />
             )}
@@ -364,7 +364,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
               value={value.lookback || 4}
               onChange={(e) => updateValue(side, { lookback: parseInt(e.target.value) || 4 })}
               className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
-                focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                 text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
             />
           </>
@@ -374,7 +374,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
   };
 
   return (
-    <div className="p-6 rounded-xl border border-slate-800/50 bg-slate-900/60 backdrop-blur-sm relative">
+    <div className="p-6 rounded-xl border border-slate-800/50 bg-slate-900/60 relative">
       {showRemove && (
         <button
           onClick={onRemove}
@@ -412,7 +412,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
                   });
                 }}
                 className="w-full px-4 py-2.5 pr-10 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
-                  focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                  focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                   text-sm font-medium transition-all duration-200 hover:border-slate-600/80
                   appearance-none cursor-pointer"
               >
@@ -432,7 +432,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
                   value={condition.cross}
                   onChange={(e) => onChange({ ...condition, cross: e.target.value as "above" | "below" })}
                   className="w-full px-4 py-2.5 pr-10 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
-                    focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                    focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                     text-sm font-medium transition-all duration-200 hover:border-slate-600/80
                     appearance-none cursor-pointer"
                 >
@@ -455,7 +455,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
                     onChange({ ...condition, comparison: e.target.value as "greater" | "less" | "equals" })
                   }
                   className="w-full px-4 py-2.5 pr-10 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
-                    focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                    focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                     text-sm font-medium transition-all duration-200 hover:border-slate-600/80
                     appearance-none cursor-pointer"
                 >

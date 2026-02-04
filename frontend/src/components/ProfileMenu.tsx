@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { signOut, useSession } from "../lib/auth-client";
+import { signOut, useSession, type CustomUser } from "../lib/auth-client";
 
 const STRIPE_URL = import.meta.env.PUBLIC_STRIPE_URL || "http://localhost:3000/api/stripe";
 
@@ -7,6 +7,7 @@ export function ProfileMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { data: session, isPending } = useSession();
+  const user = session?.user as CustomUser | undefined;
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -32,7 +33,6 @@ export function ProfileMenu() {
   };
 
   const handleManageSubscription = async () => {
-    const user = session?.user;
     if (!user?.stripeCustomerId) {
       alert('No active subscription found');
       return;
@@ -66,11 +66,11 @@ export function ProfileMenu() {
     );
   }
 
-  if (!session?.user) {
+  if (!user) {
     return null;
   }
 
-  const userEmail = session.user.email || "User";
+  const userEmail = user.email || "User";
   const userInitial = userEmail[0]?.toUpperCase() || "U";
 
   return (
@@ -100,17 +100,17 @@ export function ProfileMenu() {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-64 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl shadow-black/50 overflow-hidden z-50">
+        <div className="absolute right-0 mt-2 w-64 z-50 bg-slate-900 border border-slate-700/50 rounded-xl shadow-2xl shadow-black/50">
           {/* User Info Section */}
           <div className="px-4 py-3 border-b border-slate-800">
             <div className="text-sm text-slate-400">Signed in as</div>
             <div className="text-sm font-medium text-white mt-1 truncate">
               {userEmail}
             </div>
-            {session.user.subscriptionTier && session.user.subscriptionTier !== 'free' && (
+            {user.subscriptionTier && user.subscriptionTier !== 'free' && (
               <div className="mt-2">
                 <span className="inline-flex items-center px-2 py-1 text-xs font-medium bg-emerald-500/20 text-emerald-400 rounded">
-                  {session.user.subscriptionTier.charAt(0).toUpperCase() + session.user.subscriptionTier.slice(1)} Plan
+                  {user.subscriptionTier.charAt(0).toUpperCase() + user.subscriptionTier.slice(1)} Plan
                 </span>
               </div>
             )}
@@ -118,7 +118,7 @@ export function ProfileMenu() {
 
           {/* Menu Items */}
           <div className="py-2">
-            {session.user.stripeCustomerId && (
+            {user.stripeCustomerId && (
               <button
                 onClick={handleManageSubscription}
                 className="w-full px-4 py-2 text-left text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors flex items-center gap-2"

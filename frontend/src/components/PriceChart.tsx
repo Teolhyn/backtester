@@ -300,7 +300,7 @@ export default function PriceChart({
   }, [priceData, indicators, indicatorData]);
 
   return (
-    <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800 shadow-2xl">
+    <div className="bg-slate-900/60 rounded-2xl p-6 border border-slate-800 shadow-2xl">
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
         <h3 className="text-lg font-semibold text-white tracking-tight">
           Price Chart

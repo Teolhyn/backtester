@@ -17,7 +17,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
 
   if (hasNoTrades) {
     return (
-      <div className="bg-slate-900 rounded-2xl p-8 border border-slate-800 shadow-2xl">
+      <div className="bg-slate-900/60 rounded-2xl p-8 border border-slate-800">
         <div className="mb-8">
           <h2 className="text-2xl font-semibold text-white mb-3 tracking-tight">Strategy Analysis</h2>
           <p className="text-sm text-slate-400 font-light leading-relaxed">
@@ -90,7 +90,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
   };
 
   return (
-    <div className="bg-slate-900 rounded-2xl p-8 border border-slate-800 shadow-2xl">
+    <div className="bg-slate-900/60 rounded-2xl p-8 border border-slate-800">
       {/* Header */}
       <div className="mb-8">
         <h2 className="text-2xl font-semibold text-white mb-3 tracking-tight">Strategy Analysis</h2>
@@ -104,7 +104,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
         <h3 className="text-lg font-semibold text-white mb-4 tracking-tight">Performance</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* In-Sample Profit Factor */}
-          <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
+          <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 ">
             <div className="flex items-start justify-between mb-4">
               <div className="flex-1">
                 <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">
@@ -114,7 +114,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
                 <div className="text-xs text-slate-500 font-light">Gross profit ÷ Gross loss</div>
               </div>
               <div
-                className={`text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
+                className={`text-3xl sm:text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
                   performance.profit_factor,
                   [2, 1.5, 1]
                 )} transition-colors duration-300`}
@@ -136,7 +136,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
           </div>
 
           {/* In-Sample Sharpe Ratio */}
-          <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
+          <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 ">
             <div className="flex items-start justify-between mb-4">
               <div className="flex-1">
                 <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">
@@ -146,7 +146,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
                 <div className="text-xs text-slate-500 font-light">Risk-adjusted returns</div>
               </div>
               <div
-                className={`text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
+                className={`text-3xl sm:text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
                   performance.sharpe_ratio,
                   [2, 1, 0]
                 )} transition-colors duration-300`}
@@ -171,7 +171,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
 
           {/* Walk-Forward Profit Factor */}
           {walkForwardEnabled && analysis.walk_forward_performance && (
-            <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
+            <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">
                   <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">
@@ -180,7 +180,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
                   <div className="text-xs text-slate-500 font-light">Gross profit ÷ Gross loss</div>
                 </div>
                 <div
-                  className={`text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
+                  className={`text-3xl sm:text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
                     analysis.walk_forward_performance.profit_factor,
                     [2, 1.5, 1]
                   )} transition-colors duration-300`}
@@ -204,7 +204,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
 
           {/* Walk-Forward Sharpe Ratio */}
           {walkForwardEnabled && analysis.walk_forward_performance && (
-            <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300 hover:shadow-lg hover:shadow-slate-900/50">
+            <div className="group relative bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 ">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">
                   <div className="text-sm font-medium text-slate-300 mb-1 tracking-wide">
@@ -213,7 +213,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
                   <div className="text-xs text-slate-500 font-light">Risk-adjusted returns</div>
                 </div>
                 <div
-                  className={`text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
+                  className={`text-3xl sm:text-4xl font-bold tabular-nums tracking-tight ${getMetricColor(
                     analysis.walk_forward_performance.sharpe_ratio,
                     [2, 1, 0]
                   )} transition-colors duration-300`}
@@ -244,7 +244,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
         <h3 className="text-lg font-semibold text-white mb-4 tracking-tight">Statistical Significance</h3>
         <div className="space-y-4">
           {/* In-Sample MCPT */}
-          <div className="bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300">
+          <div className="bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 ">
             <div className="flex items-baseline justify-between mb-3">
               <div className="flex-1">
                 <div className="text-sm font-medium text-slate-300 mb-0.5">In-Sample MCPT</div>
@@ -259,7 +259,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
               <p className="text-xs text-slate-400 font-medium mb-1.5">
                 {getPValueInterpretation(in_sample_mcpt)}
               </p>
-              <p className="text-xs text-slate-500 leading-relaxed font-light">
+              <p className="text-xs text-slate-500 font-light leading-normal tracking-tight">
                 Tests if strategy outperforms random chance. Lower p-values suggest genuine edge over luck.
               </p>
             </div>
@@ -275,7 +275,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
 
           {/* Walk-Forward MCPT */}
           {walkForwardEnabled && walk_forward_mcpt !== null ? (
-            <div className="bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300">
+            <div className="bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 ">
               <div className="flex items-baseline justify-between mb-3">
                 <div className="flex-1">
                   <div className="text-sm font-medium text-slate-300 mb-0.5">Walk-Forward MCPT</div>
@@ -290,7 +290,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
                 <p className="text-xs text-slate-400 font-medium mb-1.5">
                   {getPValueInterpretation(walk_forward_mcpt)}
                 </p>
-                <p className="text-xs text-slate-500 leading-relaxed font-light">
+                <p className="text-xs text-slate-500 font-light leading-normal tracking-tight">
                   Validates performance on unseen data beyond training period.
                 </p>
               </div>
@@ -298,7 +298,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
               {/* Progress Bar with Gradient */}
               <div className="relative h-1.5 bg-slate-800/50 rounded-full overflow-hidden">
                 <div
-                  className={`h-full bg-gradient-to-r ${getPValueGradient(walk_forward_mcpt)} shadow-lg transition-all duration-500`}
+                  className={`h-full bg-gradient-to-r ${getPValueGradient(walk_forward_mcpt)} drop-shadow-emerald-400 transition-all duration-500`}
                   style={{ width: `${Math.min((1 - walk_forward_mcpt) * 100, 100)}%` }}
                 />
               </div>
@@ -371,7 +371,7 @@ export default function AnalysisCard({ analysis, walkForwardEnabled }: AnalysisC
               return (
                 <div
                   key={paramName}
-                  className="bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50 hover:border-slate-700/80 transition-all duration-300"
+                  className="bg-slate-900/60 backdrop-blur-sm rounded-xl p-6 border border-slate-800/50"
                 >
                   {/* Header with Stats */}
                   <div className="flex items-baseline justify-between mb-4">

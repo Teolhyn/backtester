@@ -5,6 +5,7 @@ import ConditionBuilder from "./ConditionBuilder";
 import AnalysisCard from "./AnalysisCard";
 import PriceChart from "./PriceChart";
 import ScrambledDataBanner from "./ScrambledDataBanner";
+import { SearchableSelect } from "./SearchableSelect";
 import { convertToStrategySpec } from "../utils/strategyConverter";
 import { Header } from "./Header";
 
@@ -314,16 +315,19 @@ export default function StrategyBuilder() {
   const canRunBacktest = entryChain && exitChain && selectedSymbol && selectedResolution;
 
   return (
-    <div className="min-h-screen bg-slate-950 p-8">
+    <div className="min-h-screen bg-slate-950 p-2 sm:p-8 relative">
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:64px_64px]"></div>
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <Header />
+        <div className="relative z-20">
+          <Header />
+        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 relative z-10">
           {/* Left Column: Configuration */}
           <div className="space-y-6">
             {/* Parameters Card */}
-            <div className="bg-slate-900 rounded-2xl p-8 border border-slate-800 shadow-2xl">
+            <div className="bg-slate-900/60 rounded-2xl p-8 border border-slate-800">
               <div className="mb-6">
                 <h2 className="text-2xl font-semibold text-white mb-3 tracking-tight">
                   Backtest Parameters
@@ -339,30 +343,12 @@ export default function StrategyBuilder() {
                   <label className="block text-sm font-medium text-slate-300 mb-2 tracking-wide">
                     Symbol
                   </label>
-                  <div className="relative">
-                    <select
-                      value={selectedSymbol}
-                      onChange={(e) => setSelectedSymbol(e.target.value)}
-                      className="w-full px-4 py-3 pr-10 bg-slate-900/60 border border-slate-700/50 text-white rounded-xl
-                        focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
-                        transition-all duration-200 hover:border-slate-600/80 font-medium
-                        appearance-none cursor-pointer"
-                    >
-                      {symbols.length === 0 && (
-                        <option value="">Loading symbols...</option>
-                      )}
-                      {symbols.map((symbol) => (
-                        <option key={symbol} value={symbol} className="bg-slate-900 text-white py-2">
-                          {symbol}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </div>
-                  </div>
+                  <SearchableSelect
+                    value={selectedSymbol}
+                    onChange={setSelectedSymbol}
+                    options={symbols}
+                    placeholder="Search symbols..."
+                  />
                 </div>
 
                 {/* Resolution Selector */}
@@ -376,7 +362,7 @@ export default function StrategyBuilder() {
                       onChange={(e) => setSelectedResolution(e.target.value)}
                       disabled={resolutions.length === 0}
                       className="w-full px-4 py-3 pr-10 bg-slate-900/60 border border-slate-700/50 text-white rounded-xl
-                        focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                        focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                         transition-all duration-200 hover:border-slate-600/80 font-medium
                         appearance-none cursor-pointer
                         disabled:opacity-50 disabled:cursor-not-allowed"
@@ -413,7 +399,7 @@ export default function StrategyBuilder() {
                           min={dateRange.min}
                           max={dateRange.max}
                           className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700/50 text-white rounded-xl
-                            focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                            focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                             transition-all duration-200 hover:border-slate-600/80 font-medium"
                         />
                       </div>
@@ -428,7 +414,7 @@ export default function StrategyBuilder() {
                           min={dateRange.min}
                           max={dateRange.max}
                           className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700/50 text-white rounded-xl
-                            focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                            focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                             transition-all duration-200 hover:border-slate-600/80 font-medium"
                         />
                       </div>
@@ -441,17 +427,16 @@ export default function StrategyBuilder() {
                           checked={walkForwardEnabled}
                           onChange={(e) => setWalkForwardEnabled(e.target.checked)}
                           className="mt-1 w-5 h-5 rounded border-slate-700 bg-slate-900/60
-                            text-emerald-500 focus:ring-2 focus:ring-emerald-500/50
-                            focus:ring-offset-0 cursor-pointer accent-emerald-500"
+                            text-emerald-500 cursor-pointer accent-emerald-500"
                         />
                         <div className="flex-1">
                           <span className="text-sm font-medium text-slate-300 group-hover:text-white transition-colors">
                             Enable Walk-Forward Testing
                           </span>
-                          <p className="text-xs text-slate-400 font-light mt-1.5 leading-relaxed">
+                          <p className="text-xs text-slate-400 font-light mt-1.5 tracking-tight">
                             Tests your strategy on unseen data after the end date to validate real-world performance.
                           </p>
-                          <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                          <p className="text-xs text-slate-500 mt-2 leading-normal tracking-tight">
                             <strong className="text-slate-400">Recommended workflow:</strong> First optimize your
                             strategy with this disabled to find good parameters on in-sample data. Then enable it to
                             test if performance holds on out-of-sample data. This helps detect overfitting and
@@ -504,7 +489,7 @@ export default function StrategyBuilder() {
                         min="0"
                         step="100"
                         className="w-full pl-8 pr-4 py-3 bg-slate-900/60 border border-slate-700/50 text-white rounded-xl
-                          focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                          focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                           transition-all duration-200 hover:border-slate-600/80 font-mono font-medium tabular-nums"
                       />
                     </div>
@@ -522,7 +507,7 @@ export default function StrategyBuilder() {
                         min="0"
                         step="100"
                         className="w-full pl-8 pr-4 py-3 bg-slate-900/60 border border-slate-700/50 text-white rounded-xl
-                          focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                          focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                           transition-all duration-200 hover:border-slate-600/80 font-mono font-medium tabular-nums"
                       />
                     </div>
@@ -543,7 +528,7 @@ export default function StrategyBuilder() {
                       max="100"
                       step="1"
                       className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700/50 text-white rounded-xl
-                        focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                        focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                         transition-all duration-200 hover:border-slate-600/80 font-mono font-medium tabular-nums"
                     />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 font-medium">×</span>
@@ -564,7 +549,7 @@ export default function StrategyBuilder() {
                       max="1"
                       step="0.001"
                       className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700/50 text-white rounded-xl
-                        focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                        focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                         transition-all duration-200 hover:border-slate-600/80 font-mono font-medium tabular-nums"
                     />
                     <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 font-medium">%</span>
@@ -671,7 +656,7 @@ export default function StrategyBuilder() {
             {response ? (
               <>
                 {/* Results Card */}
-                <div className="bg-slate-900 rounded-2xl p-8 border border-slate-800 shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <div className="bg-slate-900/60 rounded-2xl p-8 border border-slate-800 shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-500">
                   <div className="mb-8">
                     <h2 className="text-2xl font-semibold text-white mb-3 tracking-tight">
                       Backtest Results
@@ -733,7 +718,7 @@ export default function StrategyBuilder() {
                           return (
                             <div
                               key={id}
-                              className="p-5 bg-slate-900/60 rounded-xl border border-slate-800/50 hover:border-slate-700/80 transition-all duration-200"
+                              className="p-5 bg-slate-900/60 rounded-xl border border-slate-800/50"
                             >
                               <div className="flex items-center justify-between mb-4">
                                 <span className="text-xs font-medium text-slate-500 tracking-wider">
@@ -809,7 +794,7 @@ export default function StrategyBuilder() {
                             return (
                               <div
                                 key={id}
-                                className="p-5 bg-slate-900/60 rounded-xl border border-blue-500/50 hover:border-blue-500/70 transition-all duration-200"
+                                className="p-5 bg-slate-900/60 rounded-xl border border-slate-800/50"
                               >
                                 <div className="flex items-center justify-between mb-4">
                                   <span className="text-xs font-medium text-slate-500 tracking-wider">
