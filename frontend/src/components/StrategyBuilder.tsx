@@ -5,6 +5,7 @@ import ConditionBuilder from "./ConditionBuilder";
 import AnalysisCard from "./AnalysisCard";
 import PriceChart from "./PriceChart";
 import ScrambledDataBanner from "./ScrambledDataBanner";
+import { SearchableSelect } from "./SearchableSelect";
 import { convertToStrategySpec } from "../utils/strategyConverter";
 import { Header } from "./Header";
 
@@ -342,30 +343,12 @@ export default function StrategyBuilder() {
                   <label className="block text-sm font-medium text-slate-300 mb-2 tracking-wide">
                     Symbol
                   </label>
-                  <div className="relative">
-                    <select
-                      value={selectedSymbol}
-                      onChange={(e) => setSelectedSymbol(e.target.value)}
-                      className="w-full px-4 py-3 pr-10 bg-slate-900/60 border border-slate-700/50 text-white rounded-xl
-                        focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
-                        transition-all duration-200 hover:border-slate-600/80 font-medium
-                        appearance-none cursor-pointer"
-                    >
-                      {symbols.length === 0 && (
-                        <option value="">Loading symbols...</option>
-                      )}
-                      {symbols.map((symbol) => (
-                        <option key={symbol} value={symbol} className="bg-slate-900 text-white py-2">
-                          {symbol}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </div>
-                  </div>
+                  <SearchableSelect
+                    value={selectedSymbol}
+                    onChange={setSelectedSymbol}
+                    options={symbols}
+                    placeholder="Search symbols..."
+                  />
                 </div>
 
                 {/* Resolution Selector */}
