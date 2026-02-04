@@ -25,7 +25,10 @@ export type ExprSpec =
   | { type: "And"; a: number; b: number }
   | { type: "Or"; a: number; b: number }
   | { type: "CrossAbove"; a: number; b: number }
-  | { type: "CrossBelow"; a: number; b: number };
+  | { type: "CrossBelow"; a: number; b: number }
+  | { type: "GreaterByPercent"; a: number; b: number; threshold: number }
+  | { type: "LessByPercent"; a: number; b: number; threshold: number }
+  | { type: "WithinPercent"; a: number; b: number; threshold: number };
 
 export interface StrategySpec {
   symbol: string;

@@ -2,9 +2,11 @@ import { useState } from "react";
 
 export interface SimpleCondition {
   id: string;
-  type: "comparison" | "cross";
+  type: "comparison" | "cross" | "percentdiff";
   comparison?: "greater" | "less" | "equals";
   cross?: "above" | "below";
+  percentdiff?: "greaterby" | "lessby" | "within";
+  threshold?: number;
   left: Value;
   right: Value;
 }
@@ -403,12 +405,14 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
               <select
                 value={condition.type}
                 onChange={(e) => {
-                  const newType = e.target.value as "cross" | "comparison";
+                  const newType = e.target.value as "cross" | "comparison" | "percentdiff";
                   onChange({
                     ...condition,
                     type: newType,
                     cross: newType === "cross" ? "above" : undefined,
                     comparison: newType === "comparison" ? "greater" : undefined,
+                    percentdiff: newType === "percentdiff" ? "greaterby" : undefined,
+                    threshold: newType === "percentdiff" ? 5 : undefined,
                   });
                 }}
                 className="w-full px-4 py-2.5 pr-10 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
@@ -418,6 +422,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
               >
                 <option value="cross" className="bg-slate-900 text-white py-2">Cross</option>
                 <option value="comparison" className="bg-slate-900 text-white py-2">Compare</option>
+                <option value="percentdiff" className="bg-slate-900 text-white py-2">Percent Diff</option>
               </select>
               <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
                 <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -470,6 +475,41 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
                 </div>
               </div>
             )}
+
+            {condition.type === "percentdiff" && (
+              <>
+                <div className="relative">
+                  <select
+                    value={condition.percentdiff}
+                    onChange={(e) =>
+                      onChange({ ...condition, percentdiff: e.target.value as "greaterby" | "lessby" | "within" })
+                    }
+                    className="w-full px-4 py-2.5 pr-10 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                      focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                      text-sm font-medium transition-all duration-200 hover:border-slate-600/80
+                      appearance-none cursor-pointer"
+                  >
+                    <option value="greaterby" className="bg-slate-900 text-white py-2">Greater by %</option>
+                    <option value="lessby" className="bg-slate-900 text-white py-2">Less by %</option>
+                    <option value="within" className="bg-slate-900 text-white py-2">Within %</option>
+                  </select>
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                    <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
+                </div>
+                <input
+                  type="number"
+                  placeholder="Threshold %"
+                  value={condition.threshold || 5}
+                  onChange={(e) => onChange({ ...condition, threshold: parseFloat(e.target.value) || 5 })}
+                  className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                    focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                    text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
+                />
+              </>
+            )}
           </div>
         </div>
 
@@ -513,6 +553,13 @@ function formatChain(chain: ConditionChain): string {
     return "equal to";
   };
 
+  const formatPercentDiff = (mode: string | undefined, threshold: number): string => {
+    if (mode === "greaterby") return `is at least ${threshold}% greater than`;
+    if (mode === "lessby") return `is at least ${threshold}% less than`;
+    if (mode === "within") return `is within ±${threshold}% of`;
+    return "compared to";
+  };
+
   const formatCondition = (c: SimpleCondition): string => {
     const left = c.left;
     const right = c.right;
@@ -539,6 +586,9 @@ function formatChain(chain: ConditionChain): string {
 
     if (c.type === "cross") {
       const op = c.cross === "above" ? "crosses above" : "crosses below";
+      return `${leftStr} ${op} ${rightStr}`;
+    } else if (c.type === "percentdiff") {
+      const op = formatPercentDiff(c.percentdiff, c.threshold || 5);
       return `${leftStr} ${op} ${rightStr}`;
     } else {
       const op = formatComparison(c.comparison);

@@ -101,6 +101,15 @@ export function convertToStrategySpec(
       } else {
         expressions.push({ type: "Equals", a: leftIndex, b: rightIndex });
       }
+    } else if (condition.type === "percentdiff") {
+      const threshold = condition.threshold || 5;
+      if (condition.percentdiff === "greaterby") {
+        expressions.push({ type: "GreaterByPercent", a: leftIndex, b: rightIndex, threshold });
+      } else if (condition.percentdiff === "lessby") {
+        expressions.push({ type: "LessByPercent", a: leftIndex, b: rightIndex, threshold });
+      } else {
+        expressions.push({ type: "WithinPercent", a: leftIndex, b: rightIndex, threshold });
+      }
     }
 
     indexMap.set(key, index);
