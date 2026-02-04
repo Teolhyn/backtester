@@ -1,6 +1,12 @@
+pub mod adx;
+pub mod atr;
+pub mod bollinger_bands;
 pub mod change;
 pub mod change_pct;
 pub mod ema;
+pub mod fibonacci_retracement;
+pub mod macd;
+pub mod pivot_points;
 pub mod rsi;
 pub mod sma;
 pub mod stochastic_oscillator;
