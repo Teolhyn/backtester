@@ -13,6 +13,8 @@ interface SearchableSelectProps {
   options: string[];
   placeholder?: string;
   disabled?: boolean;
+  minSearchChars?: number;
+  maxResults?: number;
 }
 
 export function SearchableSelect({
@@ -21,18 +23,24 @@ export function SearchableSelect({
   options,
   placeholder = "Select...",
   disabled = false,
+  minSearchChars = 1,
+  maxResults = 50,
 }: SearchableSelectProps) {
   const [query, setQuery] = useState("");
 
-  const filteredOptions = useMemo(() => {
-    if (query === "") {
-      return options;
+  const { filteredOptions, isTruncated } = useMemo(() => {
+    if (query.length < minSearchChars) {
+      return { filteredOptions: [], isTruncated: false };
     }
     const lowerQuery = query.toLowerCase();
-    return options.filter((option) =>
+    const matches = options.filter((option) =>
       option.toLowerCase().includes(lowerQuery)
     );
-  }, [options, query]);
+    return {
+      filteredOptions: matches.slice(0, maxResults),
+      isTruncated: matches.length > maxResults,
+    };
+  }, [options, query, minSearchChars, maxResults]);
 
   return (
     <Combobox
@@ -84,23 +92,34 @@ export function SearchableSelect({
               [&::-webkit-scrollbar-thumb]:bg-slate-600
               [&::-webkit-scrollbar-thumb]:rounded-full"
           >
-            {filteredOptions.length === 0 && query !== "" ? (
+            {query.length < minSearchChars ? (
+              <div className="px-4 py-2.5 text-slate-500 text-sm">
+                Type to search...
+              </div>
+            ) : filteredOptions.length === 0 ? (
               <div className="px-4 py-2.5 text-slate-500 text-sm">
                 No results found
               </div>
             ) : (
-              filteredOptions.map((option) => (
-                <ComboboxOption
-                  key={option}
-                  value={option}
-                  className="relative cursor-pointer select-none px-4 py-2.5 text-slate-300 text-base
-                    data-[focus]:bg-slate-800 data-[focus]:text-white
-                    data-[selected]:text-white
-                    transition-colors duration-75"
-                >
-                  {option}
-                </ComboboxOption>
-              ))
+              <>
+                {filteredOptions.map((option) => (
+                  <ComboboxOption
+                    key={option}
+                    value={option}
+                    className="relative cursor-pointer select-none px-4 py-2.5 text-slate-300 text-base
+                      data-[focus]:bg-slate-800 data-[focus]:text-white
+                      data-[selected]:text-white
+                      transition-colors duration-75"
+                  >
+                    {option}
+                  </ComboboxOption>
+                ))}
+                {isTruncated && (
+                  <div className="px-4 py-2.5 text-slate-500 text-sm border-t border-slate-700/50">
+                    Type more to narrow results...
+                  </div>
+                )}
+              </>
             )}
           </div>
         </ComboboxOptions>

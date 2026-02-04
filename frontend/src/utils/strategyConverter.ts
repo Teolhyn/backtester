@@ -71,6 +71,86 @@ export function convertToStrategySpec(
         lookback: value.lookback || 4,
       });
     }
+    // MACD
+    else if (value.type === "macdline") {
+      expressions.push({
+        type: "Value",
+        kind: "MACDLine",
+        fast_period: value.fastPeriod || 12,
+        slow_period: value.slowPeriod || 26,
+        signal_period: value.signalPeriod || 9,
+      });
+    } else if (value.type === "macdsignal") {
+      expressions.push({
+        type: "Value",
+        kind: "MACDSignal",
+        fast_period: value.fastPeriod || 12,
+        slow_period: value.slowPeriod || 26,
+        signal_period: value.signalPeriod || 9,
+      });
+    } else if (value.type === "macdhistogram") {
+      expressions.push({
+        type: "Value",
+        kind: "MACDHistogram",
+        fast_period: value.fastPeriod || 12,
+        slow_period: value.slowPeriod || 26,
+        signal_period: value.signalPeriod || 9,
+      });
+    }
+    // Bollinger Bands
+    else if (value.type === "bbUpper") {
+      expressions.push({
+        type: "Value",
+        kind: "BollingerUpper",
+        period: value.window || 20,
+        std_dev: value.stdDev || 2.0,
+      });
+    } else if (value.type === "bbLower") {
+      expressions.push({
+        type: "Value",
+        kind: "BollingerLower",
+        period: value.window || 20,
+        std_dev: value.stdDev || 2.0,
+      });
+    }
+    // Pivot Points
+    else if (value.type === "pivotPP") {
+      expressions.push({ type: "Value", kind: "PivotPP", bars_per_period: value.barsPerPeriod || 24 });
+    } else if (value.type === "pivotS1") {
+      expressions.push({ type: "Value", kind: "PivotS1", bars_per_period: value.barsPerPeriod || 24 });
+    } else if (value.type === "pivotS2") {
+      expressions.push({ type: "Value", kind: "PivotS2", bars_per_period: value.barsPerPeriod || 24 });
+    } else if (value.type === "pivotR1") {
+      expressions.push({ type: "Value", kind: "PivotR1", bars_per_period: value.barsPerPeriod || 24 });
+    } else if (value.type === "pivotR2") {
+      expressions.push({ type: "Value", kind: "PivotR2", bars_per_period: value.barsPerPeriod || 24 });
+    }
+    // Fibonacci
+    else if (value.type === "fib0") {
+      expressions.push({ type: "Value", kind: "Fib0", lookback: value.lookback || 50 });
+    } else if (value.type === "fib236") {
+      expressions.push({ type: "Value", kind: "Fib236", lookback: value.lookback || 50 });
+    } else if (value.type === "fib382") {
+      expressions.push({ type: "Value", kind: "Fib382", lookback: value.lookback || 50 });
+    } else if (value.type === "fib500") {
+      expressions.push({ type: "Value", kind: "Fib500", lookback: value.lookback || 50 });
+    } else if (value.type === "fib618") {
+      expressions.push({ type: "Value", kind: "Fib618", lookback: value.lookback || 50 });
+    } else if (value.type === "fib786") {
+      expressions.push({ type: "Value", kind: "Fib786", lookback: value.lookback || 50 });
+    } else if (value.type === "fib1000") {
+      expressions.push({ type: "Value", kind: "Fib1000", lookback: value.lookback || 50 });
+    }
+    // ATR & ADX
+    else if (value.type === "atr") {
+      expressions.push({ type: "Value", kind: "ATR", period: value.lookback || 14 });
+    } else if (value.type === "adx") {
+      expressions.push({ type: "Value", kind: "ADX", period: value.lookback || 14 });
+    } else if (value.type === "plusdi") {
+      expressions.push({ type: "Value", kind: "PlusDI", period: value.lookback || 14 });
+    } else if (value.type === "minusdi") {
+      expressions.push({ type: "Value", kind: "MinusDI", period: value.lookback || 14 });
+    }
 
     indexMap.set(key, index);
     return index;

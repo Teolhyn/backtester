@@ -15,7 +15,33 @@ export type ValueSpec =
   | { kind: "VWMA"; window: number }
   | { kind: "RSI"; lookback: number }
   | { kind: "Change"; source: ChangeSourceSpec; lookback: number }
-  | { kind: "ChangePct"; source: ChangeSourceSpec; lookback: number };
+  | { kind: "ChangePct"; source: ChangeSourceSpec; lookback: number }
+  // MACD
+  | { kind: "MACDLine"; fast_period: number; slow_period: number; signal_period: number }
+  | { kind: "MACDSignal"; fast_period: number; slow_period: number; signal_period: number }
+  | { kind: "MACDHistogram"; fast_period: number; slow_period: number; signal_period: number }
+  // Bollinger Bands
+  | { kind: "BollingerUpper"; period: number; std_dev: number }
+  | { kind: "BollingerLower"; period: number; std_dev: number }
+  // Pivot Points
+  | { kind: "PivotPP"; bars_per_period: number }
+  | { kind: "PivotS1"; bars_per_period: number }
+  | { kind: "PivotS2"; bars_per_period: number }
+  | { kind: "PivotR1"; bars_per_period: number }
+  | { kind: "PivotR2"; bars_per_period: number }
+  // Fibonacci
+  | { kind: "Fib0"; lookback: number }
+  | { kind: "Fib236"; lookback: number }
+  | { kind: "Fib382"; lookback: number }
+  | { kind: "Fib500"; lookback: number }
+  | { kind: "Fib618"; lookback: number }
+  | { kind: "Fib786"; lookback: number }
+  | { kind: "Fib1000"; lookback: number }
+  // ATR & ADX
+  | { kind: "ATR"; period: number }
+  | { kind: "ADX"; period: number }
+  | { kind: "PlusDI"; period: number }
+  | { kind: "MinusDI"; period: number };
 
 export type ExprSpec =
   | { type: "Value"; kind: string; value?: number; window?: number; lookback?: number; source?: ChangeSourceSpec }
@@ -91,9 +117,14 @@ export interface PriceData {
 }
 
 export interface ChartIndicator {
-  type: 'sma' | 'ema' | 'vwma' | 'rsi';
-  param: number;
+  type: 'sma' | 'ema' | 'vwma' | 'rsi' | 'macd' | 'bb' | 'pivot' | 'fib' | 'atr' | 'adx';
+  param: number;           // Primary parameter (period/lookback)
+  param2?: number;         // MACD slow period
+  param3?: number;         // MACD signal period
+  paramFloat?: number;     // BB std_dev
   color: string;
+  color2?: string;         // Multi-line indicators (signal, lower band, etc.)
+  color3?: string;         // Third line (histogram, etc.)
   visible: boolean;
 }
 
@@ -102,6 +133,45 @@ export interface IndicatorData {
   ema?: Record<number, (number | null)[]>;
   vwma?: Record<number, (number | null)[]>;
   rsi?: Record<number, (number | null)[]>;
+  atr?: Record<number, (number | null)[]>;
+  macd?: {
+    line: (number | null)[];
+    signal: (number | null)[];
+    histogram: (number | null)[];
+    fast: number;
+    slow: number;
+    signal_period: number;
+  };
+  bollinger_bands?: {
+    upper: (number | null)[];
+    lower: (number | null)[];
+    period: number;
+    std_dev: number;
+  };
+  pivot_points?: {
+    pp: (number | null)[];
+    s1: (number | null)[];
+    s2: (number | null)[];
+    r1: (number | null)[];
+    r2: (number | null)[];
+    bars_per_period: number;
+  };
+  fibonacci?: {
+    fib_0: (number | null)[];
+    fib_236: (number | null)[];
+    fib_382: (number | null)[];
+    fib_500: (number | null)[];
+    fib_618: (number | null)[];
+    fib_786: (number | null)[];
+    fib_1000: (number | null)[];
+    lookback: number;
+  };
+  adx?: {
+    adx: (number | null)[];
+    plus_di: (number | null)[];
+    minus_di: (number | null)[];
+    period: number;
+  };
 }
 
 export interface PricesResponse {

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import NumericInput from "./NumericInput";
 
 export interface SimpleCondition {
   id: string;
@@ -18,11 +19,24 @@ export interface SourceValue {
 }
 
 export interface Value {
-  type: "price" | "const" | "sma" | "ema" | "vwma" | "rsi" | "change" | "changepct";
+  type: "price" | "const" | "sma" | "ema" | "vwma" | "rsi" | "change" | "changepct"
+    | "macdline" | "macdsignal" | "macdhistogram"
+    | "bbUpper" | "bbLower"
+    | "pivotPP" | "pivotS1" | "pivotS2" | "pivotR1" | "pivotR2"
+    | "fib0" | "fib236" | "fib382" | "fib500" | "fib618" | "fib786" | "fib1000"
+    | "atr" | "adx" | "plusdi" | "minusdi";
   value?: number;
   window?: number;
   lookback?: number;
   source?: SourceValue;
+  // MACD params
+  fastPeriod?: number;
+  slowPeriod?: number;
+  signalPeriod?: number;
+  // BB params
+  stdDev?: number;
+  // Pivot params
+  barsPerPeriod?: number;
 }
 
 export interface ConditionChain {
@@ -198,6 +212,51 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
     const otherValue = condition[otherSide];
     const otherIsChange = otherValue.type === "change" || otherValue.type === "changepct";
 
+    // Helper to get default params for new types
+    const getDefaultParams = (newType: Value["type"]): Partial<Value> => {
+      switch (newType) {
+        case "sma":
+        case "ema":
+        case "vwma":
+          return { type: newType, window: 20 };
+        case "rsi":
+          return { type: newType, lookback: 14 };
+        case "change":
+        case "changepct":
+          return { type: newType, lookback: 4, source: { type: "price" } };
+        case "const":
+          return { type: newType, value: 100 };
+        case "macdline":
+        case "macdsignal":
+        case "macdhistogram":
+          return { type: newType, fastPeriod: 12, slowPeriod: 26, signalPeriod: 9 };
+        case "bbUpper":
+        case "bbLower":
+          return { type: newType, window: 20, stdDev: 2.0 };
+        case "pivotPP":
+        case "pivotS1":
+        case "pivotS2":
+        case "pivotR1":
+        case "pivotR2":
+          return { type: newType, barsPerPeriod: 24 };
+        case "fib0":
+        case "fib236":
+        case "fib382":
+        case "fib500":
+        case "fib618":
+        case "fib786":
+        case "fib1000":
+          return { type: newType, lookback: 50 };
+        case "atr":
+        case "adx":
+        case "plusdi":
+        case "minusdi":
+          return { type: newType, lookback: 14 };
+        default:
+          return { type: newType };
+      }
+    };
+
     return (
       <div className="space-y-2.5">
         <div className="relative">
@@ -205,18 +264,7 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
             value={value.type}
             onChange={(e) => {
               const newType = e.target.value as Value["type"];
-              const newValue: Partial<Value> = {
-                type: newType,
-                window:
-                  newType === "sma" || newType === "ema" || newType === "vwma"
-                    ? 20
-                    : undefined,
-                lookback: newType === "rsi" || newType === "change" || newType === "changepct" ? 4 : undefined,
-                value: newType === "const" ? 100 : undefined,
-                source: newType === "change" || newType === "changepct"
-                  ? { type: "price" }
-                  : undefined,
-              };
+              const newValue = getDefaultParams(newType);
 
               // If selecting change/changepct, auto-switch other side to const
               if ((newType === "change" || newType === "changepct") && otherValue.type !== "const") {
@@ -238,14 +286,51 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
               <option value="const" className="bg-slate-900 text-white py-2">Constant</option>
             ) : (
               <>
-                <option value="price" className="bg-slate-900 text-white py-2">Price</option>
-                <option value="const" className="bg-slate-900 text-white py-2">Constant</option>
-                <option value="sma" className="bg-slate-900 text-white py-2">SMA</option>
-                <option value="ema" className="bg-slate-900 text-white py-2">EMA</option>
-                <option value="vwma" className="bg-slate-900 text-white py-2">VWMA</option>
-                <option value="rsi" className="bg-slate-900 text-white py-2">RSI</option>
-                <option value="change" className="bg-slate-900 text-white py-2">Change (pts)</option>
-                <option value="changepct" className="bg-slate-900 text-white py-2">Change (%)</option>
+                <optgroup label="Basic">
+                  <option value="price" className="bg-slate-900 text-white py-2">Price</option>
+                  <option value="const" className="bg-slate-900 text-white py-2">Constant</option>
+                </optgroup>
+                <optgroup label="Moving Averages">
+                  <option value="sma" className="bg-slate-900 text-white py-2">SMA</option>
+                  <option value="ema" className="bg-slate-900 text-white py-2">EMA</option>
+                  <option value="vwma" className="bg-slate-900 text-white py-2">VWMA</option>
+                </optgroup>
+                <optgroup label="Oscillators">
+                  <option value="rsi" className="bg-slate-900 text-white py-2">RSI</option>
+                  <option value="macdline" className="bg-slate-900 text-white py-2">MACD Line</option>
+                  <option value="macdsignal" className="bg-slate-900 text-white py-2">MACD Signal</option>
+                  <option value="macdhistogram" className="bg-slate-900 text-white py-2">MACD Histogram</option>
+                </optgroup>
+                <optgroup label="Bollinger Bands">
+                  <option value="bbUpper" className="bg-slate-900 text-white py-2">BB Upper</option>
+                  <option value="bbLower" className="bg-slate-900 text-white py-2">BB Lower</option>
+                </optgroup>
+                <optgroup label="Pivot Points">
+                  <option value="pivotPP" className="bg-slate-900 text-white py-2">Pivot PP</option>
+                  <option value="pivotR1" className="bg-slate-900 text-white py-2">Pivot R1</option>
+                  <option value="pivotR2" className="bg-slate-900 text-white py-2">Pivot R2</option>
+                  <option value="pivotS1" className="bg-slate-900 text-white py-2">Pivot S1</option>
+                  <option value="pivotS2" className="bg-slate-900 text-white py-2">Pivot S2</option>
+                </optgroup>
+                <optgroup label="Fibonacci">
+                  <option value="fib0" className="bg-slate-900 text-white py-2">Fib 0%</option>
+                  <option value="fib236" className="bg-slate-900 text-white py-2">Fib 23.6%</option>
+                  <option value="fib382" className="bg-slate-900 text-white py-2">Fib 38.2%</option>
+                  <option value="fib500" className="bg-slate-900 text-white py-2">Fib 50%</option>
+                  <option value="fib618" className="bg-slate-900 text-white py-2">Fib 61.8%</option>
+                  <option value="fib786" className="bg-slate-900 text-white py-2">Fib 78.6%</option>
+                  <option value="fib1000" className="bg-slate-900 text-white py-2">Fib 100%</option>
+                </optgroup>
+                <optgroup label="Volatility & Trend">
+                  <option value="atr" className="bg-slate-900 text-white py-2">ATR</option>
+                  <option value="adx" className="bg-slate-900 text-white py-2">ADX</option>
+                  <option value="plusdi" className="bg-slate-900 text-white py-2">+DI</option>
+                  <option value="minusdi" className="bg-slate-900 text-white py-2">-DI</option>
+                </optgroup>
+                <optgroup label="Change">
+                  <option value="change" className="bg-slate-900 text-white py-2">Change (pts)</option>
+                  <option value="changepct" className="bg-slate-900 text-white py-2">Change (%)</option>
+                </optgroup>
               </>
             )}
           </select>
@@ -257,11 +342,12 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
         </div>
 
         {(value.type === "sma" || value.type === "ema" || value.type === "vwma") && (
-          <input
-            type="number"
+          <NumericInput
             placeholder="Window"
             value={value.window || 20}
-            onChange={(e) => updateValue(side, { window: parseInt(e.target.value) || 20 })}
+            defaultValue={20}
+            min={1}
+            onChange={(v) => updateValue(side, { window: v })}
             className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
               focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
               text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
@@ -269,11 +355,12 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
         )}
 
         {value.type === "const" && (
-          <input
-            type="number"
+          <NumericInput
             placeholder="Value"
             value={value.value || 0}
-            onChange={(e) => updateValue(side, { value: parseFloat(e.target.value) || 0 })}
+            defaultValue={0}
+            isFloat
+            onChange={(v) => updateValue(side, { value: v })}
             className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
               focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
               text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
@@ -281,11 +368,118 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
         )}
 
         {value.type === "rsi" && (
-          <input
-            type="number"
+          <NumericInput
             placeholder="Lookback (bars)"
             value={value.lookback || 14}
-            onChange={(e) => updateValue(side, { lookback: parseInt(e.target.value) || 14 })}
+            defaultValue={14}
+            min={1}
+            onChange={(v) => updateValue(side, { lookback: v })}
+            className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+              focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+              text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
+          />
+        )}
+
+        {/* MACD params */}
+        {(value.type === "macdline" || value.type === "macdsignal" || value.type === "macdhistogram") && (
+          <div className="grid grid-cols-3 gap-2">
+            <NumericInput
+              placeholder="Fast"
+              value={value.fastPeriod || 12}
+              defaultValue={12}
+              min={1}
+              onChange={(v) => updateValue(side, { fastPeriod: v })}
+              className="w-full px-3 py-2 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
+            />
+            <NumericInput
+              placeholder="Slow"
+              value={value.slowPeriod || 26}
+              defaultValue={26}
+              min={1}
+              onChange={(v) => updateValue(side, { slowPeriod: v })}
+              className="w-full px-3 py-2 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
+            />
+            <NumericInput
+              placeholder="Signal"
+              value={value.signalPeriod || 9}
+              defaultValue={9}
+              min={1}
+              onChange={(v) => updateValue(side, { signalPeriod: v })}
+              className="w-full px-3 py-2 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
+            />
+          </div>
+        )}
+
+        {/* Bollinger Bands params */}
+        {(value.type === "bbUpper" || value.type === "bbLower") && (
+          <div className="grid grid-cols-2 gap-2">
+            <NumericInput
+              placeholder="Period"
+              value={value.window || 20}
+              defaultValue={20}
+              min={1}
+              onChange={(v) => updateValue(side, { window: v })}
+              className="w-full px-3 py-2 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
+            />
+            <NumericInput
+              placeholder="Std Dev"
+              value={value.stdDev || 2.0}
+              defaultValue={2.0}
+              min={0.1}
+              step={0.1}
+              isFloat
+              onChange={(v) => updateValue(side, { stdDev: v })}
+              className="w-full px-3 py-2 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+                focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+                text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
+            />
+          </div>
+        )}
+
+        {/* Pivot Points params */}
+        {(value.type === "pivotPP" || value.type === "pivotS1" || value.type === "pivotS2" || value.type === "pivotR1" || value.type === "pivotR2") && (
+          <NumericInput
+            placeholder="Bars per period"
+            value={value.barsPerPeriod || 24}
+            defaultValue={24}
+            min={1}
+            onChange={(v) => updateValue(side, { barsPerPeriod: v })}
+            className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+              focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+              text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
+          />
+        )}
+
+        {/* Fibonacci params */}
+        {(value.type === "fib0" || value.type === "fib236" || value.type === "fib382" || value.type === "fib500" || value.type === "fib618" || value.type === "fib786" || value.type === "fib1000") && (
+          <NumericInput
+            placeholder="Lookback"
+            value={value.lookback || 50}
+            defaultValue={50}
+            min={1}
+            onChange={(v) => updateValue(side, { lookback: v })}
+            className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
+              focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
+              text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
+          />
+        )}
+
+        {/* ATR, ADX, +DI, -DI params */}
+        {(value.type === "atr" || value.type === "adx" || value.type === "plusdi" || value.type === "minusdi") && (
+          <NumericInput
+            placeholder="Period"
+            value={value.lookback || 14}
+            defaultValue={14}
+            min={1}
+            onChange={(v) => updateValue(side, { lookback: v })}
             className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
               focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
               text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
@@ -328,13 +522,14 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
 
             {/* Source window/lookback */}
             {value.source && (value.source.type === "sma" || value.source.type === "ema" || value.source.type === "vwma") && (
-              <input
-                type="number"
+              <NumericInput
                 placeholder="Source Window"
                 value={value.source.window || 20}
-                onChange={(e) =>
+                defaultValue={20}
+                min={1}
+                onChange={(v) =>
                   updateValue(side, {
-                    source: { ...value.source!, window: parseInt(e.target.value) || 20 },
+                    source: { ...value.source!, window: v },
                   })
                 }
                 className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
@@ -344,13 +539,14 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
             )}
 
             {value.source?.type === "rsi" && (
-              <input
-                type="number"
+              <NumericInput
                 placeholder="RSI Lookback"
                 value={value.source.lookback || 14}
-                onChange={(e) =>
+                defaultValue={14}
+                min={1}
+                onChange={(v) =>
                   updateValue(side, {
-                    source: { ...value.source!, lookback: parseInt(e.target.value) || 14 },
+                    source: { ...value.source!, lookback: v },
                   })
                 }
                 className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
@@ -360,11 +556,12 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
             )}
 
             {/* Lookback for change */}
-            <input
-              type="number"
+            <NumericInput
               placeholder="Lookback (bars)"
               value={value.lookback || 4}
-              onChange={(e) => updateValue(side, { lookback: parseInt(e.target.value) || 4 })}
+              defaultValue={4}
+              min={1}
+              onChange={(v) => updateValue(side, { lookback: v })}
               className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
                 focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                 text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
@@ -499,11 +696,14 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
                     </svg>
                   </div>
                 </div>
-                <input
-                  type="number"
+                <NumericInput
                   placeholder="Threshold %"
                   value={condition.threshold || 5}
-                  onChange={(e) => onChange({ ...condition, threshold: parseFloat(e.target.value) || 5 })}
+                  defaultValue={5}
+                  min={0}
+                  step={0.1}
+                  isFloat
+                  onChange={(v) => onChange({ ...condition, threshold: v })}
                   className="w-full px-4 py-2.5 bg-slate-900/60 backdrop-blur-sm border border-slate-700/50 text-white rounded-lg
                     focus:ring-0.5 focus:ring-emerald-500/50 focus:border-emerald-500/50 outline-none
                     text-sm font-mono font-medium tabular-nums transition-all duration-200 hover:border-slate-600/80"
@@ -544,6 +744,28 @@ function formatChain(chain: ConditionChain): string {
     if (v.type === "rsi") return `RSI(${v.lookback})`;
     if (v.type === "change") return `${formatSource(v.source)} change in ${v.lookback} bars`;
     if (v.type === "changepct") return `${formatSource(v.source)} change in ${v.lookback} bars`;
+    // New indicators
+    if (v.type === "macdline") return `MACD Line(${v.fastPeriod},${v.slowPeriod},${v.signalPeriod})`;
+    if (v.type === "macdsignal") return `MACD Signal(${v.fastPeriod},${v.slowPeriod},${v.signalPeriod})`;
+    if (v.type === "macdhistogram") return `MACD Hist(${v.fastPeriod},${v.slowPeriod},${v.signalPeriod})`;
+    if (v.type === "bbUpper") return `BB Upper(${v.window},${v.stdDev})`;
+    if (v.type === "bbLower") return `BB Lower(${v.window},${v.stdDev})`;
+    if (v.type === "pivotPP") return `Pivot PP(${v.barsPerPeriod})`;
+    if (v.type === "pivotS1") return `Pivot S1(${v.barsPerPeriod})`;
+    if (v.type === "pivotS2") return `Pivot S2(${v.barsPerPeriod})`;
+    if (v.type === "pivotR1") return `Pivot R1(${v.barsPerPeriod})`;
+    if (v.type === "pivotR2") return `Pivot R2(${v.barsPerPeriod})`;
+    if (v.type === "fib0") return `Fib 0%(${v.lookback})`;
+    if (v.type === "fib236") return `Fib 23.6%(${v.lookback})`;
+    if (v.type === "fib382") return `Fib 38.2%(${v.lookback})`;
+    if (v.type === "fib500") return `Fib 50%(${v.lookback})`;
+    if (v.type === "fib618") return `Fib 61.8%(${v.lookback})`;
+    if (v.type === "fib786") return `Fib 78.6%(${v.lookback})`;
+    if (v.type === "fib1000") return `Fib 100%(${v.lookback})`;
+    if (v.type === "atr") return `ATR(${v.lookback})`;
+    if (v.type === "adx") return `ADX(${v.lookback})`;
+    if (v.type === "plusdi") return `+DI(${v.lookback})`;
+    if (v.type === "minusdi") return `-DI(${v.lookback})`;
     return "?";
   };
 

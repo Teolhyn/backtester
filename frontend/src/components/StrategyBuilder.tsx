@@ -16,6 +16,12 @@ const INDICATOR_COLORS: Record<string, string[]> = {
   ema: ["#ef4444", "#ec4899", "#06b6d4", "#84cc16"],
   vwma: ["#6366f1", "#14b8a6"],
   rsi: ["#f97316"],
+  macd: ["#3b82f6", "#f59e0b", "#10b981"],  // line, signal, histogram
+  bb: ["#8b5cf6"],                           // bands color
+  pivot: ["#64748b"],                        // pivot levels
+  fib: ["#f59e0b"],                          // fib levels
+  atr: ["#ec4899"],                          // ATR line
+  adx: ["#ef4444", "#10b981", "#3b82f6"],   // ADX, +DI, -DI
 };
 
 export default function StrategyBuilder() {
@@ -185,6 +191,26 @@ export default function StrategyBuilder() {
     return null;
   };
 
+  // Build indicator query string based on type
+  const buildIndicatorQuery = (ind: ChartIndicator): string => {
+    switch (ind.type) {
+      case 'macd':
+        return `macd:${ind.param}:${ind.param2 || 26}:${ind.param3 || 9}`;
+      case 'bb':
+        return `bb:${ind.param}:${ind.paramFloat || 2.0}`;
+      case 'pivot':
+        return `pivot:${ind.param}`;
+      case 'fib':
+        return `fib:${ind.param}`;
+      case 'atr':
+        return `atr:${ind.param}`;
+      case 'adx':
+        return `adx:${ind.param}`;
+      default:
+        return `${ind.type}:${ind.param}`;
+    }
+  };
+
   // Fetch price data for chart (debounced)
   const fetchPriceData = async () => {
     if (!selectedSymbol || !selectedResolution || !startDate || !endDate) {
@@ -196,7 +222,7 @@ export default function StrategyBuilder() {
     setChartLoading(true);
     try {
       const indicatorParam = chartIndicators
-        .map((ind) => `${ind.type}:${ind.param}`)
+        .map(buildIndicatorQuery)
         .join(",");
 
       const url = `${API_URL}/prices?symbol=${selectedSymbol}&resolution=${selectedResolution}&start_date=${startDate}&end_date=${endDate}&indicators=${indicatorParam}`;
@@ -245,21 +271,39 @@ export default function StrategyBuilder() {
     );
   };
 
-  const handleIndicatorAdd = (type: string, param: number) => {
+  const handleIndicatorAdd = (type: string, param: number, param2?: number, param3?: number, paramFloat?: number) => {
     const colors = INDICATOR_COLORS[type] || ["#ffffff"];
     const existingCount = chartIndicators.filter((i) => i.type === type).length;
-    const color = colors[existingCount % colors.length];
+    const color = colors[0];
+    const color2 = colors[1];
+    const color3 = colors[2];
 
     setChartIndicators((prev) => [
       ...prev,
-      { type: type as ChartIndicator["type"], param, color, visible: true },
+      {
+        type: type as ChartIndicator["type"],
+        param,
+        param2,
+        param3,
+        paramFloat,
+        color,
+        color2,
+        color3,
+        visible: true
+      },
     ]);
   };
 
   const handleIndicatorRemove = (indicator: ChartIndicator) => {
     setChartIndicators((prev) =>
       prev.filter(
-        (ind) => !(ind.type === indicator.type && ind.param === indicator.param)
+        (ind) => !(
+          ind.type === indicator.type &&
+          ind.param === indicator.param &&
+          ind.param2 === indicator.param2 &&
+          ind.param3 === indicator.param3 &&
+          ind.paramFloat === indicator.paramFloat
+        )
       )
     );
   };
