@@ -10,7 +10,10 @@ use crate::api::scramble::scramble_prices;
 use crate::api::types::{ApiError, ApiResponse};
 use crate::api::util::{get_date_range, get_prices_for_symbol};
 use crate::expr::{EvalCtx, Expr, ExprPool, ExprRef, Value};
-use crate::indicators::utils::{ChangeSource, IndicatorId, IndicatorStore};
+use crate::indicators::utils::{
+    AdxComponent, BbComponent, ChangeSource, FibLevel, IndicatorId, IndicatorStore, MacdComponent,
+    PivotComponent,
+};
 use crate::models::Price;
 
 use axum::{Json, Router, extract::State, http::HeaderMap, routing::post};
@@ -60,6 +63,137 @@ impl Strategy {
                             lookback: *lookback,
                         })
                     }
+                    ValueSpec::MACDLine {
+                        fast_period,
+                        slow_period,
+                        signal_period,
+                    } => Value::Indicator(IndicatorId::MACD {
+                        fast: *fast_period,
+                        slow: *slow_period,
+                        signal: *signal_period,
+                        component: MacdComponent::Line,
+                    }),
+                    ValueSpec::MACDSignal {
+                        fast_period,
+                        slow_period,
+                        signal_period,
+                    } => Value::Indicator(IndicatorId::MACD {
+                        fast: *fast_period,
+                        slow: *slow_period,
+                        signal: *signal_period,
+                        component: MacdComponent::Signal,
+                    }),
+                    ValueSpec::MACDHistogram {
+                        fast_period,
+                        slow_period,
+                        signal_period,
+                    } => Value::Indicator(IndicatorId::MACD {
+                        fast: *fast_period,
+                        slow: *slow_period,
+                        signal: *signal_period,
+                        component: MacdComponent::Histogram,
+                    }),
+                    ValueSpec::BollingerUpper { period, std_dev } => {
+                        Value::Indicator(IndicatorId::BollingerBands {
+                            period: *period,
+                            std_dev_x100: (*std_dev * 100.0) as usize,
+                            component: BbComponent::Upper,
+                        })
+                    }
+                    ValueSpec::BollingerLower { period, std_dev } => {
+                        Value::Indicator(IndicatorId::BollingerBands {
+                            period: *period,
+                            std_dev_x100: (*std_dev * 100.0) as usize,
+                            component: BbComponent::Lower,
+                        })
+                    }
+                    ValueSpec::PivotPP { bars_per_period } => {
+                        Value::Indicator(IndicatorId::PivotPoints {
+                            bars_per_period: *bars_per_period,
+                            component: PivotComponent::PP,
+                        })
+                    }
+                    ValueSpec::PivotS1 { bars_per_period } => {
+                        Value::Indicator(IndicatorId::PivotPoints {
+                            bars_per_period: *bars_per_period,
+                            component: PivotComponent::S1,
+                        })
+                    }
+                    ValueSpec::PivotS2 { bars_per_period } => {
+                        Value::Indicator(IndicatorId::PivotPoints {
+                            bars_per_period: *bars_per_period,
+                            component: PivotComponent::S2,
+                        })
+                    }
+                    ValueSpec::PivotR1 { bars_per_period } => {
+                        Value::Indicator(IndicatorId::PivotPoints {
+                            bars_per_period: *bars_per_period,
+                            component: PivotComponent::R1,
+                        })
+                    }
+                    ValueSpec::PivotR2 { bars_per_period } => {
+                        Value::Indicator(IndicatorId::PivotPoints {
+                            bars_per_period: *bars_per_period,
+                            component: PivotComponent::R2,
+                        })
+                    }
+                    ValueSpec::Fib0 { lookback } => {
+                        Value::Indicator(IndicatorId::FibonacciRetracement {
+                            lookback: *lookback,
+                            level: FibLevel::Fib0,
+                        })
+                    }
+                    ValueSpec::Fib236 { lookback } => {
+                        Value::Indicator(IndicatorId::FibonacciRetracement {
+                            lookback: *lookback,
+                            level: FibLevel::Fib236,
+                        })
+                    }
+                    ValueSpec::Fib382 { lookback } => {
+                        Value::Indicator(IndicatorId::FibonacciRetracement {
+                            lookback: *lookback,
+                            level: FibLevel::Fib382,
+                        })
+                    }
+                    ValueSpec::Fib500 { lookback } => {
+                        Value::Indicator(IndicatorId::FibonacciRetracement {
+                            lookback: *lookback,
+                            level: FibLevel::Fib500,
+                        })
+                    }
+                    ValueSpec::Fib618 { lookback } => {
+                        Value::Indicator(IndicatorId::FibonacciRetracement {
+                            lookback: *lookback,
+                            level: FibLevel::Fib618,
+                        })
+                    }
+                    ValueSpec::Fib786 { lookback } => {
+                        Value::Indicator(IndicatorId::FibonacciRetracement {
+                            lookback: *lookback,
+                            level: FibLevel::Fib786,
+                        })
+                    }
+                    ValueSpec::Fib1000 { lookback } => {
+                        Value::Indicator(IndicatorId::FibonacciRetracement {
+                            lookback: *lookback,
+                            level: FibLevel::Fib1000,
+                        })
+                    }
+                    ValueSpec::ATR { period } => {
+                        Value::Indicator(IndicatorId::ATR { period: *period })
+                    }
+                    ValueSpec::ADX { period } => Value::Indicator(IndicatorId::ADX {
+                        period: *period,
+                        component: AdxComponent::ADX,
+                    }),
+                    ValueSpec::PlusDI { period } => Value::Indicator(IndicatorId::ADX {
+                        period: *period,
+                        component: AdxComponent::PlusDI,
+                    }),
+                    ValueSpec::MinusDI { period } => Value::Indicator(IndicatorId::ADX {
+                        period: *period,
+                        component: AdxComponent::MinusDI,
+                    }),
                 }),
                 ExprSpec::Greater { a, b } => Expr::Greater(ExprRef(*a as u32), ExprRef(*b as u32)),
                 ExprSpec::Less { a, b } => Expr::Less(ExprRef(*a as u32), ExprRef(*b as u32)),
@@ -215,6 +349,78 @@ pub enum ValueSpec {
         source: ChangeSourceSpec,
         lookback: usize,
     },
+    // New indicators
+    MACDLine {
+        fast_period: usize,
+        slow_period: usize,
+        signal_period: usize,
+    },
+    MACDSignal {
+        fast_period: usize,
+        slow_period: usize,
+        signal_period: usize,
+    },
+    MACDHistogram {
+        fast_period: usize,
+        slow_period: usize,
+        signal_period: usize,
+    },
+    BollingerUpper {
+        period: usize,
+        std_dev: f64,
+    },
+    BollingerLower {
+        period: usize,
+        std_dev: f64,
+    },
+    PivotPP {
+        bars_per_period: usize,
+    },
+    PivotS1 {
+        bars_per_period: usize,
+    },
+    PivotS2 {
+        bars_per_period: usize,
+    },
+    PivotR1 {
+        bars_per_period: usize,
+    },
+    PivotR2 {
+        bars_per_period: usize,
+    },
+    Fib0 {
+        lookback: usize,
+    },
+    Fib236 {
+        lookback: usize,
+    },
+    Fib382 {
+        lookback: usize,
+    },
+    Fib500 {
+        lookback: usize,
+    },
+    Fib618 {
+        lookback: usize,
+    },
+    Fib786 {
+        lookback: usize,
+    },
+    Fib1000 {
+        lookback: usize,
+    },
+    ATR {
+        period: usize,
+    },
+    ADX {
+        period: usize,
+    },
+    PlusDI {
+        period: usize,
+    },
+    MinusDI {
+        period: usize,
+    },
 }
 
 /// Core performance metrics - always calculated during backtest
@@ -251,13 +457,19 @@ fn backtest(
         exit_conditions: exit_expr,
     } = Strategy::from_spec(spec.clone());
 
-    let mut prev_price = prices[0].close.unwrap();
-    let prev_volume = prices[0].volume.unwrap();
+    let first = &prices[0];
+    let mut prev_price = first.close.unwrap();
     let mut position_open = false;
     let mut prev_indicators = IndicatorStore::from_pool(&pool);
     let mut curr_indicators = IndicatorStore::from_pool(&pool);
 
-    curr_indicators.update(prev_price, prev_volume);
+    curr_indicators.update(
+        first.open.unwrap(),
+        first.high.unwrap(),
+        first.low.unwrap(),
+        first.close.unwrap(),
+        first.volume.unwrap(),
+    );
 
     let mut pls = vec![]; //TODO: Do I need this or can I use the trades hashmap?
     let mut entry_price = 0.0;
@@ -276,11 +488,14 @@ fn backtest(
             break;
         }
 
+        let open = p.open.unwrap();
+        let high = p.high.unwrap();
+        let low = p.low.unwrap();
         let price = p.close.unwrap();
         let volume = p.volume.unwrap();
         std::mem::swap(&mut prev_indicators, &mut curr_indicators);
 
-        curr_indicators.update(price, volume);
+        curr_indicators.update(open, high, low, price, volume);
 
         let ctx = EvalCtx {
             price,
@@ -487,6 +702,40 @@ fn get_max_indicator_window(spec: &StrategySpec) -> usize {
                 // Need both the source window and the lookback
                 Some(get_source_window(source) + *lookback)
             }
+            // New indicators
+            ExprSpec::Value(ValueSpec::MACDLine {
+                slow_period,
+                signal_period,
+                ..
+            })
+            | ExprSpec::Value(ValueSpec::MACDSignal {
+                slow_period,
+                signal_period,
+                ..
+            })
+            | ExprSpec::Value(ValueSpec::MACDHistogram {
+                slow_period,
+                signal_period,
+                ..
+            }) => Some(*slow_period + *signal_period),
+            ExprSpec::Value(ValueSpec::BollingerUpper { period, .. })
+            | ExprSpec::Value(ValueSpec::BollingerLower { period, .. }) => Some(*period),
+            ExprSpec::Value(ValueSpec::PivotPP { bars_per_period })
+            | ExprSpec::Value(ValueSpec::PivotS1 { bars_per_period })
+            | ExprSpec::Value(ValueSpec::PivotS2 { bars_per_period })
+            | ExprSpec::Value(ValueSpec::PivotR1 { bars_per_period })
+            | ExprSpec::Value(ValueSpec::PivotR2 { bars_per_period }) => Some(*bars_per_period * 2),
+            ExprSpec::Value(ValueSpec::Fib0 { lookback })
+            | ExprSpec::Value(ValueSpec::Fib236 { lookback })
+            | ExprSpec::Value(ValueSpec::Fib382 { lookback })
+            | ExprSpec::Value(ValueSpec::Fib500 { lookback })
+            | ExprSpec::Value(ValueSpec::Fib618 { lookback })
+            | ExprSpec::Value(ValueSpec::Fib786 { lookback })
+            | ExprSpec::Value(ValueSpec::Fib1000 { lookback }) => Some(*lookback),
+            ExprSpec::Value(ValueSpec::ATR { period }) => Some(*period),
+            ExprSpec::Value(ValueSpec::ADX { period })
+            | ExprSpec::Value(ValueSpec::PlusDI { period })
+            | ExprSpec::Value(ValueSpec::MinusDI { period }) => Some(*period * 2), // ADX needs warmup
             _ => None,
         })
         .max()
@@ -584,6 +833,28 @@ fn parameter_sensitivity_test(
             ExprSpec::Value(ValueSpec::Const { value }) => {
                 Some((idx, "Const", ParamKind::Constant(*value)))
             }
+            // New indicators - just test primary period parameter
+            ExprSpec::Value(ValueSpec::BollingerUpper { period, .. })
+            | ExprSpec::Value(ValueSpec::BollingerLower { period, .. }) => {
+                Some((idx, "BB", ParamKind::Window(*period)))
+            }
+            ExprSpec::Value(ValueSpec::ATR { period }) => {
+                Some((idx, "ATR", ParamKind::Lookback(*period)))
+            }
+            ExprSpec::Value(ValueSpec::ADX { period })
+            | ExprSpec::Value(ValueSpec::PlusDI { period })
+            | ExprSpec::Value(ValueSpec::MinusDI { period }) => {
+                Some((idx, "ADX", ParamKind::Lookback(*period)))
+            }
+            ExprSpec::Value(ValueSpec::Fib0 { lookback })
+            | ExprSpec::Value(ValueSpec::Fib236 { lookback })
+            | ExprSpec::Value(ValueSpec::Fib382 { lookback })
+            | ExprSpec::Value(ValueSpec::Fib500 { lookback })
+            | ExprSpec::Value(ValueSpec::Fib618 { lookback })
+            | ExprSpec::Value(ValueSpec::Fib786 { lookback })
+            | ExprSpec::Value(ValueSpec::Fib1000 { lookback }) => {
+                Some((idx, "Fib", ParamKind::Lookback(*lookback)))
+            }
             _ => None,
         })
         .collect();
@@ -611,6 +882,26 @@ fn parameter_sensitivity_test(
                         *lookback = test_val as usize
                     }
                     ExprSpec::Value(ValueSpec::Const { value }) => *value = test_val,
+                    // New indicators
+                    ExprSpec::Value(ValueSpec::BollingerUpper { period, .. })
+                    | ExprSpec::Value(ValueSpec::BollingerLower { period, .. }) => {
+                        *period = test_val as usize
+                    }
+                    ExprSpec::Value(ValueSpec::ATR { period }) => *period = test_val as usize,
+                    ExprSpec::Value(ValueSpec::ADX { period })
+                    | ExprSpec::Value(ValueSpec::PlusDI { period })
+                    | ExprSpec::Value(ValueSpec::MinusDI { period }) => {
+                        *period = test_val as usize
+                    }
+                    ExprSpec::Value(ValueSpec::Fib0 { lookback })
+                    | ExprSpec::Value(ValueSpec::Fib236 { lookback })
+                    | ExprSpec::Value(ValueSpec::Fib382 { lookback })
+                    | ExprSpec::Value(ValueSpec::Fib500 { lookback })
+                    | ExprSpec::Value(ValueSpec::Fib618 { lookback })
+                    | ExprSpec::Value(ValueSpec::Fib786 { lookback })
+                    | ExprSpec::Value(ValueSpec::Fib1000 { lookback }) => {
+                        *lookback = test_val as usize
+                    }
                     _ => return None,
                 }
 
