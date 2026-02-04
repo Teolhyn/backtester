@@ -41,7 +41,10 @@ export type ValueSpec =
   | { kind: "ATR"; period: number }
   | { kind: "ADX"; period: number }
   | { kind: "PlusDI"; period: number }
-  | { kind: "MinusDI"; period: number };
+  | { kind: "MinusDI"; period: number }
+  // Position P/L
+  | { kind: "UnrealizedPL" }
+  | { kind: "UnrealizedPLPct" };
 
 export type ExprSpec =
   | { type: "Value"; kind: string; value?: number; window?: number; lookback?: number; source?: ChangeSourceSpec }
