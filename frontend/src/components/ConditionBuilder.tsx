@@ -24,7 +24,8 @@ export interface Value {
     | "bbUpper" | "bbLower"
     | "pivotPP" | "pivotS1" | "pivotS2" | "pivotR1" | "pivotR2"
     | "fib0" | "fib236" | "fib382" | "fib500" | "fib618" | "fib786" | "fib1000"
-    | "atr" | "adx" | "plusdi" | "minusdi";
+    | "atr" | "adx" | "plusdi" | "minusdi"
+    | "unrealizedPL" | "unrealizedPLPct";
   value?: number;
   window?: number;
   lookback?: number;
@@ -252,6 +253,9 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
         case "plusdi":
         case "minusdi":
           return { type: newType, lookback: 14 };
+        case "unrealizedPL":
+        case "unrealizedPLPct":
+          return { type: newType };
         default:
           return { type: newType };
       }
@@ -330,6 +334,10 @@ function ConditionEditor({ condition, onChange, onRemove, showRemove }: Conditio
                 <optgroup label="Change">
                   <option value="change" className="bg-slate-900 text-white py-2">Change (pts)</option>
                   <option value="changepct" className="bg-slate-900 text-white py-2">Change (%)</option>
+                </optgroup>
+                <optgroup label="Position">
+                  <option value="unrealizedPL" className="bg-slate-900 text-white py-2">Unrealized P/L ($)</option>
+                  <option value="unrealizedPLPct" className="bg-slate-900 text-white py-2">Unrealized P/L (%)</option>
                 </optgroup>
               </>
             )}
@@ -766,6 +774,8 @@ function formatChain(chain: ConditionChain): string {
     if (v.type === "adx") return `ADX(${v.lookback})`;
     if (v.type === "plusdi") return `+DI(${v.lookback})`;
     if (v.type === "minusdi") return `-DI(${v.lookback})`;
+    if (v.type === "unrealizedPL") return "Unrealized P/L ($)";
+    if (v.type === "unrealizedPLPct") return "Unrealized P/L (%)";
     return "?";
   };
 

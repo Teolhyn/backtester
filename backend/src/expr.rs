@@ -6,12 +6,22 @@ pub struct ExprPool(pub Vec<Expr>);
 #[derive(Debug, Clone, Copy)]
 pub struct ExprRef(pub u32);
 
+#[derive(Debug, Clone, Copy)]
+pub struct PositionContext {
+    pub entry_price: f64,
+    pub direction_multiplier: f64,
+    pub leverage: f64,
+    pub entry_size: f64,
+    pub fee_percentage: f64,
+}
+
 #[derive(Debug)]
 pub struct EvalCtx<'a> {
     pub price: f64,
     pub prev_price: f64,
     pub indicators: &'a IndicatorStore,
     pub prev_indicators: &'a IndicatorStore,
+    pub position: Option<PositionContext>,
 }
 
 #[derive(Debug)]
@@ -19,6 +29,8 @@ pub enum Value {
     Price,
     Indicator(IndicatorId),
     Const(f64),
+    UnrealizedPL,
+    UnrealizedPLPct,
 }
 
 #[derive(Debug)]
@@ -68,6 +80,24 @@ impl ExprPool {
             Expr::Value(Value::Indicator(id)) => {
                 ctx.indicators.value(id).expect("indicator not ready")
             }
+            Expr::Value(Value::UnrealizedPL) => {
+                if let Some(pos) = &ctx.position {
+                    let fees = pos.fee_percentage * pos.entry_size / 100.0;
+                    (((ctx.price / pos.entry_price) * pos.entry_size - pos.entry_size)
+                        * pos.leverage
+                        * pos.direction_multiplier)
+                        - fees
+                } else {
+                    0.0
+                }
+            }
+            Expr::Value(Value::UnrealizedPLPct) => {
+                if let Some(pos) = &ctx.position {
+                    (ctx.price / pos.entry_price - 1.0) * 100.0 * pos.leverage * pos.direction_multiplier
+                } else {
+                    0.0
+                }
+            }
             _ => panic!("not a value expression"),
         }
     }
@@ -78,6 +108,10 @@ impl ExprPool {
                 ctx.prev_indicators.value(id).expect("indicator not ready")
             }
             Expr::Value(Value::Price) => ctx.prev_price,
+            Expr::Value(Value::UnrealizedPL) | Expr::Value(Value::UnrealizedPLPct) => {
+                // For prev value, we use prev_price in the calculation
+                self.eval_value(r, ctx) // Position context doesn't have prev state, use current
+            }
             _ => self.eval_value(r, ctx),
         }
     }

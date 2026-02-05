@@ -9,7 +9,7 @@ use crate::api::auth::is_free_tier;
 use crate::api::scramble::scramble_prices;
 use crate::api::types::{ApiError, ApiResponse};
 use crate::api::util::{get_date_range, get_prices_for_symbol};
-use crate::expr::{EvalCtx, Expr, ExprPool, ExprRef, Value};
+use crate::expr::{EvalCtx, Expr, ExprPool, ExprRef, PositionContext, Value};
 use crate::indicators::utils::{
     AdxComponent, BbComponent, ChangeSource, FibLevel, IndicatorId, IndicatorStore, MacdComponent,
     PivotComponent,
@@ -194,6 +194,8 @@ impl Strategy {
                         period: *period,
                         component: AdxComponent::MinusDI,
                     }),
+                    ValueSpec::UnrealizedPL => Value::UnrealizedPL,
+                    ValueSpec::UnrealizedPLPct => Value::UnrealizedPLPct,
                 }),
                 ExprSpec::Greater { a, b } => Expr::Greater(ExprRef(*a as u32), ExprRef(*b as u32)),
                 ExprSpec::Less { a, b } => Expr::Less(ExprRef(*a as u32), ExprRef(*b as u32)),
@@ -421,6 +423,8 @@ pub enum ValueSpec {
     MinusDI {
         period: usize,
     },
+    UnrealizedPL,
+    UnrealizedPLPct,
 }
 
 /// Core performance metrics - always calculated during backtest
@@ -497,17 +501,31 @@ fn backtest(
 
         curr_indicators.update(open, high, low, price, volume);
 
+        let position_ctx = if position_open {
+            Some(PositionContext {
+                entry_price,
+                direction_multiplier,
+                leverage: spec.leverage,
+                entry_size: spec.entry_size,
+                fee_percentage: spec.fee_percentage,
+            })
+        } else {
+            None
+        };
+
         let ctx = EvalCtx {
             price,
             prev_price,
             indicators: &curr_indicators,
             prev_indicators: &prev_indicators,
+            position: position_ctx,
         };
 
         let ready = pool.0.iter().all(|expr| match expr {
             Expr::Value(Value::Indicator(id)) => {
                 curr_indicators.value(id).is_some() && prev_indicators.value(id).is_some()
             }
+            Expr::Value(Value::UnrealizedPL) | Expr::Value(Value::UnrealizedPLPct) => true,
             _ => true,
         });
 

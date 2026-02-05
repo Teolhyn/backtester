@@ -151,6 +151,12 @@ export function convertToStrategySpec(
     } else if (value.type === "minusdi") {
       expressions.push({ type: "Value", kind: "MinusDI", period: value.lookback || 14 });
     }
+    // Unrealized P/L
+    else if (value.type === "unrealizedPL") {
+      expressions.push({ type: "Value", kind: "UnrealizedPL" });
+    } else if (value.type === "unrealizedPLPct") {
+      expressions.push({ type: "Value", kind: "UnrealizedPLPct" });
+    }
 
     indexMap.set(key, index);
     return index;
