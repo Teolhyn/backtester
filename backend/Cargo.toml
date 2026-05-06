@@ -13,7 +13,7 @@ tokio = { version = "1.48.0", features = ["full"] }
 tower = "0.5.2"
 tower-http = { version = "0.6.8", features = ["cors", "compression-gzip", "trace", "limit"] }
 env_logger = "0.11.8"
-diesel = { version = "2.3.5", features = ["postgres", "chrono", "numeric"] }
+diesel = { version = "2.3.8", features = ["postgres", "chrono", "numeric"] }
 dotenvy = "0.15.7"
 chrono = "0.4.42"
 bigdecimal = { version = "0.4.10", features = ["serde"] }
